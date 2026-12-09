@@ -1,3 +1,10 @@
 .vercel
 
 CLAUDE.md
+
+# Dudu
+dudu/.env
+dudu/.venv/
+dudu/data/
+__pycache__/
+*.pyc

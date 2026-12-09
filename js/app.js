@@ -7,6 +7,98 @@ function escapeHTML(s) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+// === Dudu overlay ===
+// js/dudu-updates.js (written by the Dudu agent after the owner approves) holds live
+// info per restaurant id. It never edits restaurants.js; it is merged over it here.
+var DUDU_STATUS = {
+  temporarily_closed: "⚠️ 暂停营业",
+  permanently_closed: "⚠️ 已歇业",
+  moved: "⚠️ 已搬迁",
+};
+var DUDU_STALE_DAYS = 45;
+
+function applyDuduOverlay() {
+  var updates = typeof duduUpdates !== "undefined" ? duduUpdates : {};
+  restaurants.forEach(function (r) {
+    var u = updates[r.id];
+    if (!u) return;
+    r.dudu = u;
+    if (u.location) {
+      r.address = u.location.address || r.address;
+      r.dataAddr = u.location.dataAddr || r.dataAddr;
+      r.lat = typeof u.location.lat === "number" ? u.location.lat : r.lat;
+      r.lng = typeof u.location.lng === "number" ? u.location.lng : r.lng;
+    }
+  });
+}
+
+function todayISO() {
+  var d = new Date();
+  var m = String(d.getMonth() + 1).padStart(2, "0");
+  var day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function shortDate(iso) {
+  var p = String(iso).split("-");
+  return p.length === 3 ? Number(p[1]) + "/" + Number(p[2]) : iso;
+}
+function daysSince(iso) {
+  var then = new Date(iso + "T00:00:00");
+  return Math.floor((Date.now() - then.getTime()) / 86400000);
+}
+
+// Keep "11:00–21:30" on one line on narrow phones.
+function keepTimes(html) {
+  return html.replace(/(\d{1,2}:\d{2}–\d{1,2}:\d{2})/g, '<span class="nowrap">$1</span>');
+}
+
+// The "🐾 Dudu 最新动态" box on a card. Past holidays, expired deals and past
+// events are hidden automatically, so old info drops off without a new approval.
+function renderDudu(r) {
+  var u = r.dudu;
+  if (!u) return "";
+  var today = todayISO();
+  var rows = [];
+  if (u.hours) rows.push(["🕒", "营业时间", u.hours.split("；")]); // one line per group of days
+  var holidays = (u.holidayHours || [])
+    .filter(function (h) { return h.date >= today; })
+    .sort(function (a, b) { return a.date < b.date ? -1 : 1; })
+    .slice(0, 3)
+    .map(function (h) { return shortDate(h.date) + " " + h.text; });
+  if (holidays.length) rows.push(["🎄", "节假日", holidays.join("；")]);
+  if ((u.specials || []).length) rows.push(["🍜", "新品 / 特色", u.specials.join("、")]);
+  var deals = (u.deals || [])
+    .filter(function (d) { return !d.until || d.until >= today; })
+    .map(function (d) { return d.text + (d.until ? "（至 " + shortDate(d.until) + "）" : ""); });
+  if (deals.length) rows.push(["🏷️", "优惠", deals.join("；")]);
+  var events = (u.events || [])
+    .filter(function (e) { return !e.date || e.date >= today; })
+    .map(function (e) { return (e.date ? shortDate(e.date) + " " : "") + e.text; });
+  if (events.length) rows.push(["📅", "活动", events.join("；")]);
+  if (u.reviewSummary) rows.push(["💬", "近期评价", u.reviewSummary]);
+
+  var stale = u.verifiedAt && daysSince(u.verifiedAt) > DUDU_STALE_DAYS;
+  var dateHTML = u.verifiedAt
+    ? '<span class="dudu-date' + (stale ? " stale" : "") + '">最后核实 ' +
+      escapeHTML(shortDate(u.verifiedAt)) + "</span>"
+    : "";
+  var bodyHTML = rows.length
+    ? rows.map(function (row) {
+        return (
+          '<div class="dudu-row"><span class="dudu-ico">' + row[0] +
+          '</span><span class="dudu-label">' + escapeHTML(row[1]) +
+          '</span><span class="dudu-text">' +
+          keepTimes(Array.isArray(row[2]) ? row[2].map(escapeHTML).join("<br>") : escapeHTML(row[2])) +
+          "</span></div>"
+        );
+      }).join("")
+    : '<div class="dudu-row dudu-empty">暂无新动态</div>';
+  return (
+    '<div class="dudu-box"><div class="dudu-head"><span>🐾 Dudu 最新动态</span>' +
+    dateHTML + "</div>" + bodyHTML + "</div>\n"
+  );
+}
 // === Region config ===
 // Restaurants carry an optional `region` field: "ave" (default) or "bellevue"
 var regionConfig = {
@@ -86,6 +178,10 @@ function renderCard(r) {
   if (r.visited) {
     badgeHTML += '<span class="badge visited-badge">✅ 已探</span>\n';
   }
+  if (r.dudu && DUDU_STATUS[r.dudu.status]) {
+    badgeHTML +=
+      '<span class="badge warn-badge">' + DUDU_STATUS[r.dudu.status] + "</span>\n";
+  }
   (r.badges || []).forEach(function (b) {
     // Determine badge class based on emoji prefix
     var cls = "badge";
@@ -159,6 +255,7 @@ function renderCard(r) {
     (r.dishes.length
       ? '    <ul class="dish-list">\n      ' + dishHTML + "    </ul>\n"
       : "") +
+    renderDudu(r) +
     ((r.notes || []).length ? "    " + noteHTML : "") +
     "  </div>\n" +
     "</div>"
@@ -458,6 +555,7 @@ function initRegionSwitch() {
 // === Bootstrap ===
 document.addEventListener("DOMContentLoaded", function () {
   currentRegion = regionFromHash();
+  applyDuduOverlay();
   initFoodMap("map");
   initFilter();
   initRegionSwitch();

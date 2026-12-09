@@ -319,6 +319,10 @@ body {
   background: #e0f2f1;
   color: #00695c;
 }
+.badge.warn-badge {
+  background: #fff3e0;
+  color: #b26a00;
+}
 
 /* Dish list */
 .dish-list {
@@ -467,4 +471,55 @@ body {
 
 .hidden {
   display: none !important;
+}
+
+/* Dudu live-info box (rendered by renderDudu in app.js) */
+.dudu-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f2f8f5;
+  border-left: 3px solid var(--new);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dudu-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+  color: #1e6b45;
+  margin-bottom: 4px;
+}
+.dudu-date {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.dudu-date.stale {
+  color: #b26a00;
+}
+.dudu-row {
+  display: flex;
+  gap: 6px;
+  color: var(--text);
+}
+.dudu-ico {
+  flex: none;
+}
+.dudu-label {
+  flex: none;
+  color: var(--text-dim);
+}
+.dudu-label::after {
+  content: "：";
+}
+.dudu-empty {
+  color: var(--text-dim);
+}
+
+.dudu-text .nowrap {
+  white-space: nowrap;
 }
