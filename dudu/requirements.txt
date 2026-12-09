@@ -1,0 +1,5 @@
+json5>=0.9
+python-dotenv>=1.0
+fastapi>=0.110
+uvicorn>=0.29
+mcp==2.3.0          # same SDK version as the course harness
