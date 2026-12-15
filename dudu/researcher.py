@@ -314,10 +314,10 @@ async def research_one(r: dict, run_id: str) -> dict:
         "listed_dishes": [d["name"] for d in r.get("dishes", [])],
     }
     proposals = []
-    listed = " ".join(ctx["listed_dishes"])
+    listed = {d.strip() for d in ctx["listed_dishes"]}
     for f in merge_findings(findings):
         if f.get("field") == "specials" and isinstance(f.get("value"), list):
-            fresh = [d for d in f["value"] if not (isinstance(d, str) and d and d in listed)]
+            fresh = [d for d in f["value"] if not (isinstance(d, str) and d.strip() in listed)]
             if fresh:  # drop dishes the guide already lists; if none are left, the hook blocks it
                 f["value"] = fresh
         if f.get("origin") == "mixed":

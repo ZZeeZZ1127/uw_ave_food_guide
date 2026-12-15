@@ -160,8 +160,10 @@ def _find(pid: str) -> dict:
     raise HTTPException(404, "no such proposal")
 
 
+# approve / reject / publish run on the event loop (async def), like the research
+# tasks, so their read-modify-write of proposals.json never interleaves with a check.
 @app.post("/api/proposals/{pid}/approve")
-def approve(pid: str, body: dict = Body(default={})) -> dict:
+async def approve(pid: str, body: dict = Body(default={})) -> dict:
     p = _find(pid)
     if p["status"] in ("approved", "rejected"):
         raise HTTPException(409, f"already {p['status']}")
@@ -179,7 +181,7 @@ def approve(pid: str, body: dict = Body(default={})) -> dict:
 
 
 @app.post("/api/proposals/{pid}/reject")
-def reject(pid: str) -> dict:
+async def reject(pid: str) -> dict:
     p = _find(pid)
     if p["status"] in ("approved", "rejected"):
         raise HTTPException(409, f"already {p['status']}")
@@ -208,8 +210,8 @@ def publish_status() -> dict:
 
 
 @app.post("/api/publish")
-def publish() -> dict:
-    status = publish_status()
+async def publish() -> dict:
+    status = await asyncio.to_thread(publish_status)
     if status["otherDirty"]:
         raise HTTPException(409, "commit your own site changes first: " + ", ".join(status["otherDirty"]))
     if not status["changed"]:
@@ -219,11 +221,11 @@ def publish() -> dict:
     if status["uncommitted"]:
         message = f"Dudu: update live info for {len(names)} restaurant(s)\n\n" + "\n".join(f"- {n}" for n in names)
         for args in (("add", "--", OVERLAY_REL), ("commit", "-m", message, "--", OVERLAY_REL)):
-            steps.append(git(*args))
+            steps.append(await asyncio.to_thread(git, *args))
             if steps[-1].returncode != 0:
                 break
     if all(s.returncode == 0 for s in steps):
-        steps.append(git("push"))
+        steps.append(await asyncio.to_thread(git, "push"))
     log = "\n".join((s.stdout + s.stderr).strip() for s in steps)
     if any(s.returncode != 0 for s in steps):
         raise HTTPException(500, log[-800:])

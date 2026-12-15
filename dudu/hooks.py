@@ -19,6 +19,9 @@ import schema
 HOLIDAY_WINDOW_DAYS = 60
 
 
+URL_IN_TEXT = re.compile(r"https?://[^\s\"'<>\\]+")
+
+
 def _norm_url(url: str) -> str:
     url = re.sub(r"^https?://", "", (url or "").strip().lower())
     url = re.sub(r"^www\.", "", url)
@@ -31,7 +34,8 @@ def check_schema(p: dict, ctx: dict) -> list[str]:
 
 
 def check_sources(p: dict, ctx: dict) -> list[str]:
-    """Every proposal needs a source, and the model may only cite pages it actually saw.
+    """Every proposal needs a source, and every URL it cites must have appeared, whole,
+    in a tool result the researcher received (a search result or a page it read).
 
     ctx["corpus"] is everything the researcher read (its task and every tool result).
     Code-made proposals (origin "places") cite the Places API reply directly.
@@ -41,11 +45,9 @@ def check_sources(p: dict, ctx: dict) -> list[str]:
         return ["no source url"]
     if p.get("origin") == "places":
         return []
-    corpus = _norm_url(ctx.get("corpus", ""))
-    unseen = [u for u in urls if _norm_url(u) not in corpus]
-    if len(unseen) == len(urls):
-        return [f"source never appeared in the research (made up?): {unseen[0]}"]
-    return []
+    seen = {_norm_url(u.rstrip(".,;)")) for u in URL_IN_TEXT.findall(ctx.get("corpus", ""))}
+    unseen = [u for u in urls if _norm_url(u) not in seen]
+    return [f"source never appeared in the research (made up?): {u}" for u in unseen]
 
 
 def check_dates(p: dict, ctx: dict) -> list[str]:
@@ -71,8 +73,8 @@ def check_not_already_listed(p: dict, ctx: dict) -> list[str]:
     """A 'new' dish the guide already lists is not news."""
     if p["field"] != "specials":
         return []
-    listed = " ".join(ctx.get("listed_dishes", []))
-    repeats = [s for s in p["proposed"] or [] if s and s in listed]
+    listed = {d.strip() for d in ctx.get("listed_dishes", [])}
+    repeats = [s for s in p["proposed"] or [] if s and s.strip() in listed]
     if repeats and len(repeats) == len(p["proposed"]):
         return [f"already in the guide: {'、'.join(repeats)}"]
     return []

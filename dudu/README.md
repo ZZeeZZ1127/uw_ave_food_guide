@@ -11,7 +11,7 @@ Dudu never edits `js/restaurants.js`.
 cd ~/Documents/projects/uw_ave_food_guide/dudu
 uv venv --python 3.12 .venv        # Dudu's own Python environment, inside dudu/
 uv pip install -r requirements.txt
-cp .env.example .env               # then fill in the keys
+cp .env.example .env               # then fill in the gateway URL + key and the two API keys
 ```
 
 ## Xiaohongshu (optional)
@@ -45,6 +45,7 @@ Everything agent-reach installs lives in `~/.agent-reach/`. Keep its browser ope
   chart; `cli.py report` prints it as Markdown. Stored in `data/measurements.json`.
 - 发布: commits `js/dudu-updates.js` and pushes; Vercel deploys. It refuses while your
   own site files (index.html, app.js, restaurants.js, styles.css) have uncommitted changes.
+  It needs push access to the GitHub repo; without it, stop at 预览网站 / Preview site.
 
 ## Run it from the command line
 
@@ -89,7 +90,8 @@ data/proposals.json ──► you approve in the dashboard ──► js/dudu-upd
 | `store.py` | Reads restaurants, reads/writes the overlay and the proposal queue |
 | `tools.py` | Research tools: Google Places, Tavily search + page reading, Xiaohongshu |
 | `mcp_server.py` | Serves those tools over MCP (stdio) |
-| `bridge.py` | Loads your harness (`HARNESS_DIR`) and Dudu's settings |
+| `bridge.py` | Loads the harness (bundled in `harness/`, or `HARNESS_DIR`) and Dudu's settings |
+| `harness/` | A copy of the CSE 490 harness Dudu runs on (`harness.py`, `settings.json`) |
 | `researcher.py` | The researcher agents (+ the code-only Places checks) |
 | `hours.py` | Google's English hours → "周一至周四 11:00–21:30；周日休息" |
 | `hooks.py` | Pre-queue validation hooks |

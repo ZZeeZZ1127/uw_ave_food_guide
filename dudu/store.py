@@ -91,17 +91,14 @@ LIST_KEYS = {"holidayHours": "date", "deals": "text", "events": "text", "special
 def merged_value(field: str, current: Any, new: Any) -> Any:
     """What the overlay should hold after approving `new` for a field.
 
-    Text fields are replaced. List fields gain the new items (a new item with the same
-    date/text replaces the old one), and items whose date has passed are dropped.
+    The approved value replaces what the site showed (the dashboard shows both side by
+    side, so what you approve is what goes live). For list fields, items whose date has
+    already passed are dropped, and an empty list clears the field.
     """
     if field not in LIST_KEYS or not isinstance(new, list):
         return new
-    key = LIST_KEYS[field]
-    out: dict[Any, Any] = {}
-    for item in (current or []) + new:
-        out[item.get(key) if key and isinstance(item, dict) else item] = item
-    items = list(out.values())
     now = today()
+    items = list(new)
     if field == "holidayHours":
         items = sorted((h for h in items if h.get("date", "") >= now), key=lambda h: h["date"])
     elif field == "deals":

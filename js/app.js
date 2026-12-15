@@ -22,7 +22,7 @@ function applyDuduOverlay() {
   var updates = typeof duduUpdates !== "undefined" ? duduUpdates : {};
   restaurants.forEach(function (r) {
     var u = updates[r.id];
-    if (!u) return;
+    if (!u || typeof u !== "object") return;
     r.dudu = u;
     if (u.location) {
       r.address = u.location.address || r.address;
@@ -56,6 +56,16 @@ function keepTimes(html) {
 // The "🐾 Dudu 最新动态" box on a card. Past holidays, expired deals and past
 // events are hidden automatically, so old info drops off without a new approval.
 function renderDudu(r) {
+  // A malformed entry must never break the card (or the whole page): show nothing instead.
+  try {
+    return renderDuduBox(r);
+  } catch (e) {
+    if (window.console) console.warn("Dudu entry skipped for", r.id, e);
+    return "";
+  }
+}
+
+function renderDuduBox(r) {
   var u = r.dudu;
   if (!u) return "";
   var today = todayISO();

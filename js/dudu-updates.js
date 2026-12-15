@@ -2,22 +2,9 @@
 // Dudu dashboard instead. Merged over js/restaurants.js by applyDuduOverlay() in app.js.
 var duduUpdates = {
   "川宗": {
-    "deals": [
-      {
-        "text": "餐厅周65刀烤鱼套餐（已经结束 西雅图餐厅周是从10/18到10/30）"
-      }
-    ],
     "hours": "周一至周五 11:00–15:15，17:00–22:00；周六、周日 11:00–22:00",
     "reviewSummary": "顾客称赞川菜地道、食材新鲜、分量合理、性价比高，推荐水煮鱼与酸菜鱼",
     "sources": [
-      {
-        "label": "Restaurantji",
-        "url": "https://www.restaurantji.com/wa/mercer-island/chinese"
-      },
-      {
-        "label": "小红书",
-        "url": "https://www.xiaohongshu.com/search_result/6ad6ee1100000000250361cf?xsec_token=AB4br5MxRdx77zL6sGjaJ5fMNZVr7yJ4UN6dM4RHat7MM=&xsec_source="
-      },
       {
         "label": "Google Maps",
         "url": "https://maps.google.com/?cid=7006389970240444188&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"

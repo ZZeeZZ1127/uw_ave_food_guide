@@ -13,15 +13,16 @@ review dashboard; see [`dudu/README.md`](dudu/README.md) for how it works.
 **Start it**
 
 Needs Python 3.12 ([uv](https://docs.astral.sh/uv/)), access to the CSE 490 LiteLLM
-gateway (UW VPN off campus), a Google Places API key, a Tavily API key, and the CSE 490
-harness folder (the one holding `harness.py`).
+gateway (UW VPN off campus), a Google Places API key and a Tavily API key. The CSE 490
+harness Dudu runs on is bundled in `dudu/harness/`.
 
 ```bash
 cd dudu
 uv venv --python 3.12 .venv && uv pip install -r requirements.txt
-cp .env.example .env      # fill in the gateway URL + key, both API keys, and HARNESS_DIR
+cp .env.example .env      # fill in the gateway URL + key and both API keys
 .venv/bin/python server.py   # open http://127.0.0.1:8765
 ```
 
 Tick restaurants → **Let Dudu check** → review under **To review** → **Preview site** →
-**Publish**. Xiaohongshu search is optional (see `dudu/README.md`).
+**Publish**. Publish commits and pushes to this GitHub repo, so it needs push access:
+graders can stop at **Preview site**. Xiaohongshu search is optional (see `dudu/README.md`).

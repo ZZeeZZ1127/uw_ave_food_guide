@@ -2,10 +2,13 @@
 
 Dudu reuses, from harness.py:
     answer()          the agent loop: call the model, run tool calls, repeat
+                      (both the researcher and the verifier run on it)
     start_servers()   the MCP client that starts mcp_server.py and lists its tools
-    call_model()      one gateway call (also used directly by the verifier)
     append_trace()    every model call and tool call logged to dudu/data/trace.jsonl
-    judge()           the router's decision model, used to score proposals when running
+    the deny-list     answer() refuses tool names listed in DENY below
+
+A copy of the harness ships in dudu/harness/, so Dudu runs out of the box.
+Set HARNESS_DIR in dudu/.env to use a different copy.
 """
 
 from __future__ import annotations
@@ -19,9 +22,15 @@ from dotenv import load_dotenv
 DUDU_DIR = Path(__file__).resolve().parent
 load_dotenv(DUDU_DIR / ".env")
 
-harness_dir = Path(os.path.expanduser(os.environ.get("HARNESS_DIR", ""))).resolve()
+BUNDLED_HARNESS = DUDU_DIR / "harness"
+configured = os.environ.get("HARNESS_DIR", "").strip()
+harness_dir = Path(os.path.expanduser(configured)).resolve() if configured else BUNDLED_HARNESS
 if not (harness_dir / "harness.py").is_file():
-    sys.exit(f"HARNESS_DIR in dudu/.env must point at the folder holding harness.py (now: {harness_dir})")
+    if configured and (BUNDLED_HARNESS / "harness.py").is_file():
+        print(f"[dudu] HARNESS_DIR {harness_dir} has no harness.py; using the bundled copy in dudu/harness/")
+        harness_dir = BUNDLED_HARNESS
+    else:
+        sys.exit(f"No harness.py in {harness_dir}: leave HARNESS_DIR empty in dudu/.env to use dudu/harness/")
 for name in ("LITELLM_BASE_URL", "LITELLM_API_KEY"):
     if not os.environ.get(name):
         sys.exit(f"{name} is missing from dudu/.env (copy it from your harness's .env)")
