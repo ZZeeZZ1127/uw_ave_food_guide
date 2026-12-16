@@ -8,11 +8,13 @@ Keys come from dudu/.env: GOOGLE_PLACES_API_KEY, TAVILY_API_KEY.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
 import shutil
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -209,7 +211,35 @@ def _agent_reach() -> str | None:
     )
 
 
+# Xiaohongshu answers are cached for a few hours in dudu/data/xhs_cache/ (gitignored):
+# each call opens a real browser page and takes 6-9 s, and re-checking a restaurant
+# asks the same searches and opens the same notes. DUDU_XHS_CACHE_HOURS=0 turns it off.
+XHS_CACHE_DIR = Path(__file__).resolve().parent / "data" / "xhs_cache"
+XHS_CACHE_HOURS = float(os.environ.get("DUDU_XHS_CACHE_HOURS") or 12)
+
+
 def _agent_reach_call(args: list[str], timeout: int = 120) -> dict:
+    key = hashlib.sha1(json.dumps(args, ensure_ascii=False).encode()).hexdigest()
+    cached = XHS_CACHE_DIR / f"{key}.json"
+    if XHS_CACHE_HOURS > 0 and cached.exists():
+        if time.time() - cached.stat().st_mtime < XHS_CACHE_HOURS * 3600:
+            try:
+                return json.loads(cached.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                pass
+    reply = _agent_reach_run(args, timeout)
+    if XHS_CACHE_HOURS > 0:
+        try:  # one file per call: researchers running side by side never clash
+            XHS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            tmp = cached.with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(reply, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(cached)
+        except OSError:
+            pass
+    return reply
+
+
+def _agent_reach_run(args: list[str], timeout: int) -> dict:
     exe = _agent_reach()
     if not exe:
         raise RuntimeError("agent-reach is not installed on this computer")

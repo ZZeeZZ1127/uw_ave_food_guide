@@ -110,11 +110,11 @@ def undo_field(
     applied: Any,
     remove_sources: list[str] | None = None,
     verified_at: Any = KEEP,
-) -> None:
+) -> bool:
     """Put one field back as it was before an approval.
 
     Refuses (ValueError) if the field changed after that approval, so undoing an old
-    approval can never wipe out a newer one.
+    approval can never wipe out a newer one. Returns True if the overlay file changed.
     """
     overlay = load_overlay()
     entry = overlay.get(restaurant_id)
@@ -123,7 +123,7 @@ def undo_field(
     previous = before.get("value") if before.get("fieldExisted") else None
     if now != expected:
         if now == previous:
-            return  # the field is already back as it was (e.g. edited by hand): nothing to restore
+            return False  # the field is already back as it was (e.g. edited by hand): nothing to restore
         raise ValueError("this field changed after that approval; undo the later change first")
     if before.get("fieldExisted"):
         overlay.setdefault(restaurant_id, {})[field] = before.get("value")
@@ -140,7 +140,9 @@ def undo_field(
                 entry.pop("verifiedAt", None)
         if not before.get("entryExisted", True) and not any(k in entry for k in CONTENT_FIELDS):
             overlay.pop(restaurant_id, None)  # the approval created this entry: remove it again
+    before_text = OVERLAY_JS.read_text(encoding="utf-8") if OVERLAY_JS.exists() else ""
     save_overlay(overlay)
+    return OVERLAY_JS.read_text(encoding="utf-8") != before_text
 
 
 LIST_KEYS = {"holidayHours": "date", "deals": "text", "events": "text", "specials": None}

@@ -70,6 +70,12 @@ function renderDuduBox(r) {
   if (!u) return "";
   var today = todayISO();
   var rows = [];
+  var STATUS_NOTE = {
+    temporarily_closed: "暂停营业（Google 地图显示暂时关闭）",
+    permanently_closed: "已歇业（Google 地图显示永久关闭）",
+    moved: "已搬迁，请看新地址",
+  };
+  if (STATUS_NOTE[u.status]) rows.push(["🚫", "状态", STATUS_NOTE[u.status]]);
   if (u.hours) rows.push(["🕒", "营业时间", u.hours.split("；")]); // one line per group of days
   var holidays = (u.holidayHours || [])
     .filter(function (h) { return h.date >= today; })

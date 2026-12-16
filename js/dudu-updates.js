@@ -44,6 +44,7 @@ var duduUpdates = {
     "verifiedAt": "2026-12-09"
   },
   "美心饼家": {
+    "reviewSummary": "该店已永久关闭（CLOSED_PERMANENTLY），此前评价称份量足、价格实惠，适合学生。",
     "sources": [
       {
         "label": "Google Maps",

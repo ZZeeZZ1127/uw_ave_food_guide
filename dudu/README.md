@@ -82,6 +82,9 @@ data/proposals.json ──► you approve in the dashboard ──► js/dudu-upd
 - Proposals made from Google's data in code skip the verifier (status `pending` at once).
 - Blocked proposals are kept with their reasons, so you can see what Dudu refused.
 - Every model call, tool call, hook block and verdict is in `data/trace.jsonl`.
+- Each agent gets at most 8 tool calls (3 on Xiaohongshu), enforced in `mcp_server.py`; after that the
+  tools tell it to write its answer. Xiaohongshu replies are cached for 12 hours in `data/xhs_cache/`.
+  Change these with `DUDU_TOOL_BUDGET`, `DUDU_XHS_BUDGET`, `DUDU_XHS_CACHE_HOURS` in `.env`.
 
 ## Files
 
@@ -89,7 +92,7 @@ data/proposals.json ──► you approve in the dashboard ──► js/dudu-upd
 |---|---|
 | `store.py` | Reads restaurants, reads/writes the overlay and the proposal queue |
 | `tools.py` | Research tools: Google Places, Tavily search + page reading, Xiaohongshu |
-| `mcp_server.py` | Serves those tools over MCP (stdio) |
+| `mcp_server.py` | Serves those tools over MCP (stdio), with a per-agent tool budget |
 | `bridge.py` | Loads the harness (bundled in `harness/`, or `HARNESS_DIR`) and Dudu's settings |
 | `harness/` | A copy of the CSE 490 harness Dudu runs on (`harness.py`, `settings.json`) |
 | `researcher.py` | The researcher agents (+ the code-only Places checks) |

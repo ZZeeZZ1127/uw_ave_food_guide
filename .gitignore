@@ -8,3 +8,4 @@ dudu/.venv/
 dudu/data/
 __pycache__/
 *.pyc
+.DS_Store

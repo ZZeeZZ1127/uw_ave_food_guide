@@ -214,10 +214,11 @@ async def undo(pid: str) -> dict:
             if not any((q.get("decidedAt") or "") >= (p.get("decidedAt") or "") for q in others):
                 verified = before.get("verifiedAt")
         try:
-            store.undo_field(p["restaurantId"], p["field"], before, applied, remove, verified)
+            changed = store.undo_field(p["restaurantId"], p["field"], before, applied, remove, verified)
         except ValueError as error:
             raise HTTPException(409, str(error))
-        needs_publish = bool(p.get("publishedAt") or p.get("revertPending"))
+        # Only a change that was live and that this undo actually reverted needs a Publish.
+        needs_publish = changed and bool(p.get("publishedAt") or p.get("revertPending"))
     back = "blocked" if p.get("overrodeBlock") else "pending"
     proposal = store.update_proposal(
         pid, status=back, decidedAt=None, approvedValue=None, appliedValue=None, before=None,

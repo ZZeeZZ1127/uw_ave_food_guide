@@ -44,7 +44,9 @@ Dudu already handles, from Google Maps in code: open/closed status, address and 
 How to work:
 1. Read the Google Maps data and "What the site shows now" in the task.
 2. Search for: holiday hours or closures in the next 60 days; current deals or student discounts; upcoming events; new or seasonal dishes. Try the English name + city on the web, and the Chinese name + 西雅图 on Xiaohongshu. Open a page with fetch_page when a snippet is not enough.
-3. Use at most 8 tool calls in total. If a tool returns an error, carry on with the others.
+3. Use at most 8 tool calls in total (at most 3 of them on Xiaohongshu). The tools stop answering after that. Ask for several tools in the same step when they do not depend on each other: each step costs time.
+4. Do not search whether the restaurant is open or closed, or for its address or regular hours: Google already gave Dudu those.
+5. If a tool returns an error, carry on with the others. When you have enough, or the budget is used up, write the final answer.
 
 Rules you must follow:
 - Report a field only if a tool result supports it AND it differs from what the site shows now. Leaving a field out is fine; an empty findings list is a good answer when nothing changed.
