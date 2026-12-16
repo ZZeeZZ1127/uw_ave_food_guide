@@ -43,6 +43,21 @@ var duduUpdates = {
     ],
     "verifiedAt": "2026-12-09"
   },
+  "美心饼家": {
+    "reviewSummary": "评价整体偏正面：分量大、价格实惠，员工友好，环境安静适合学习；港式饼点（如叉烧包、菠萝包）受好评，炒河粉和饭类较推荐；但大团体点餐时偶有漏单，部分炸物口感不够酥脆。",
+    "sources": [
+      {
+        "label": "Google Maps",
+        "url": "https://maps.google.com/?cid=13176404588804456564&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      },
+      {
+        "label": "Eating The Ave",
+        "url": "https://eatingtheave.com"
+      }
+    ],
+    "status": "permanently_closed",
+    "verifiedAt": "2026-12-15"
+  },
   "西安味道": {
     "hours": "周一至周三、周五 11:00–15:30，17:00–21:30；周四、周六、周日 11:00–21:30",
     "sources": [
