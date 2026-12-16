@@ -31,7 +31,7 @@ var duduUpdates = {
         "url": "https://maps.google.com/?cid=2684639663122503659&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
       }
     ],
-    "verifiedAt": "2026-12-09"
+    "verifiedAt": "2026-12-15"
   },
   "福原麻辣烫": {
     "hours": "周一至周三、周五至周日 11:00–21:00；周四休息",
