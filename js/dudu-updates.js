@@ -20,7 +20,7 @@ var duduUpdates = {
         "url": "https://maps.google.com/?cid=2825940145407466429&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
       }
     ],
-    "verifiedAt": "2026-12-09"
+    "verifiedAt": "2026-12-15"
   },
   "杨国福麻辣烫": {
     "hours": "每天 11:00–21:00",
