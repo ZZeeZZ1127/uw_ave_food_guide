@@ -177,6 +177,7 @@ async def approve(pid: str, body: dict = Body(default={})) -> dict:
     return store.update_proposal(
         pid, status="approved", decidedAt=dt.datetime.now().isoformat(timespec="seconds"),
         approvedValue=value, edited="value" in body and value != p["proposed"],
+        overrodeBlock=p["status"] == "blocked",  # the owner approved something Dudu had blocked
     )
 
 

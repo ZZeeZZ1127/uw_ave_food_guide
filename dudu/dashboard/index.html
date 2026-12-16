@@ -249,6 +249,8 @@ const I18N = {
     v_unsupported: "✗ Failed verification", v_unchecked: "Not verified", v_hook: "🛑 Blocked by a rule",
     approvedTag: "✓ Approved", editedTag: " (edited)", rejectedTag: "Rejected",
     approve: "✓ Approve", edit: "✎ Edit", reject: "Reject", saveApprove: "Save & approve",
+    approveAnyway: "✓ Approve anyway", anywayHint: "Dudu blocked this. Approve it only if you know it's right.",
+    overriddenTag: " (over a block)",
     approvedToast: "Approved: written to dudu-updates.js", rejectedToast: "Rejected", savedToast: "Approved with your edit",
     badFormat: "Wrong format: {msg}",
     hint_holidayHours: "One per line: YYYY-MM-DD | hours (e.g. 2026-12-25 | 休息)",
@@ -310,6 +312,8 @@ const I18N = {
     v_unsupported: "✗ 核实未通过", v_unchecked: "未核实", v_hook: "🛑 规则拦截",
     approvedTag: "✓ 已批准", editedTag: "（改过）", rejectedTag: "已拒绝",
     approve: "✓ 批准", edit: "✎ 修改", reject: "拒绝", saveApprove: "保存并批准",
+    approveAnyway: "✓ 仍然批准", anywayHint: "Dudu 拦下了这条。只有确定它是对的时候才批准。",
+    overriddenTag: "（推翻拦截）",
     approvedToast: "已批准，写入 dudu-updates.js", rejectedToast: "已拒绝", savedToast: "已按你的修改批准",
     badFormat: "格式不对：{msg}",
     hint_holidayHours: "每行一个：YYYY-MM-DD | 时间（例：2026-12-25 | 休息）",
@@ -460,7 +464,7 @@ function renderList() {
 }
 
 function verdictTag(p) {
-  if (p.status === "approved") return `<span class="tag approved">${t("approvedTag")}${p.edited ? t("editedTag") : ""}</span>`;
+  if (p.status === "approved") return `<span class="tag approved">${t("approvedTag")}${p.edited ? t("editedTag") : ""}${p.overrodeBlock ? t("overriddenTag") : ""}</span>`;
   if (p.status === "rejected") return `<span class="tag rejected">${t("rejectedTag")}</span>`;
   const v = p.verifier || {};
   if (p.status === "blocked" && !p.verifier) return `<span class="tag hook">${t("v_hook")}</span>`;
@@ -506,6 +510,13 @@ function proposalCard(p) {
              <button data-act="edit" data-pid="${p.id}">${t("edit")}</button>`}
         <span class="spacer"></span>
         <button class="ghost" data-act="reject" data-pid="${p.id}">${t("reject")}</button>
+      </div>` : ""}
+    ${p.status === "blocked" ? `<div class="actions">
+        ${editing
+          ? `<button class="approve" data-act="save" data-pid="${p.id}">${t("saveApprove")}</button><button data-act="cancel">${t("cancel")}</button>`
+          : `<button data-act="approve" data-pid="${p.id}" title="${esc(t("anywayHint"))}">${t("approveAnyway")}</button>
+             <button data-act="edit" data-pid="${p.id}">${t("edit")}</button>
+             <span class="hint" style="margin:0 0 0 6px;align-self:center">${esc(t("anywayHint"))}</span>`}
       </div>` : ""}
   </div>`;
 }
