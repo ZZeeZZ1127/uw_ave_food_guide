@@ -120,7 +120,10 @@ def undo_field(
     entry = overlay.get(restaurant_id)
     now = (entry or {}).get(field)
     expected = None if applied in (None, [], "") else applied
+    previous = before.get("value") if before.get("fieldExisted") else None
     if now != expected:
+        if now == previous:
+            return  # the field is already back as it was (e.g. edited by hand): nothing to restore
         raise ValueError("this field changed after that approval; undo the later change first")
     if before.get("fieldExisted"):
         overlay.setdefault(restaurant_id, {})[field] = before.get("value")
