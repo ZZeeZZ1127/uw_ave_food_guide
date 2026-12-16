@@ -85,6 +85,61 @@ def apply_to_overlay(restaurant_id: str, field: str, value: Any, sources: list[d
     save_overlay(overlay)
 
 
+CONTENT_FIELDS = ("status", "hours", "holidayHours", "specials", "deals", "events", "reviewSummary", "location")
+
+
+def entry_snapshot(restaurant_id: str, field: str) -> dict[str, Any]:
+    """What one overlay field looked like before an approval, so it can be undone exactly."""
+    entry = load_overlay().get(restaurant_id)
+    return {
+        "entryExisted": entry is not None,
+        "fieldExisted": entry is not None and field in entry,
+        "value": (entry or {}).get(field),
+        "verifiedAt": (entry or {}).get("verifiedAt"),
+        "sources": [s.get("url") for s in (entry or {}).get("sources", [])],
+    }
+
+
+KEEP = object()  # undo_field: leave verifiedAt as it is
+
+
+def undo_field(
+    restaurant_id: str,
+    field: str,
+    before: dict[str, Any],
+    applied: Any,
+    remove_sources: list[str] | None = None,
+    verified_at: Any = KEEP,
+) -> None:
+    """Put one field back as it was before an approval.
+
+    Refuses (ValueError) if the field changed after that approval, so undoing an old
+    approval can never wipe out a newer one.
+    """
+    overlay = load_overlay()
+    entry = overlay.get(restaurant_id)
+    now = (entry or {}).get(field)
+    expected = None if applied in (None, [], "") else applied
+    if now != expected:
+        raise ValueError("this field changed after that approval; undo the later change first")
+    if before.get("fieldExisted"):
+        overlay.setdefault(restaurant_id, {})[field] = before.get("value")
+    elif entry is not None:
+        entry.pop(field, None)
+    entry = overlay.get(restaurant_id)
+    if entry is not None:
+        if remove_sources:
+            entry["sources"] = [s for s in entry.get("sources", []) if s.get("url") not in remove_sources]
+        if verified_at is not KEEP:
+            if verified_at:
+                entry["verifiedAt"] = verified_at
+            else:
+                entry.pop("verifiedAt", None)
+        if not before.get("entryExisted", True) and not any(k in entry for k in CONTENT_FIELDS):
+            overlay.pop(restaurant_id, None)  # the approval created this entry: remove it again
+    save_overlay(overlay)
+
+
 LIST_KEYS = {"holidayHours": "date", "deals": "text", "events": "text", "specials": None}
 
 

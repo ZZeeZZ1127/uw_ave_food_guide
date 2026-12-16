@@ -173,12 +173,58 @@ async def approve(pid: str, body: dict = Body(default={})) -> dict:
         raise HTTPException(400, "; ".join(problems))
     current = store.load_overlay().get(p["restaurantId"], {}).get(p["field"])
     final = store.merged_value(p["field"], current, value)
+    before = store.entry_snapshot(p["restaurantId"], p["field"])  # kept for Undo
     store.apply_to_overlay(p["restaurantId"], p["field"], final, p.get("sources") or [])
     return store.update_proposal(
         pid, status="approved", decidedAt=dt.datetime.now().isoformat(timespec="seconds"),
         approvedValue=value, edited="value" in body and value != p["proposed"],
         overrodeBlock=p["status"] == "blocked",  # the owner approved something Dudu had blocked
+        before=before, appliedValue=final,
     )
+
+
+@app.post("/api/proposals/{pid}/undo")
+async def undo(pid: str) -> dict:
+    """Take back one approval or rejection: the field goes back exactly as it was and the
+    proposal returns to review. If the change was already published, Publish takes it
+    off the live site again."""
+    p = _find(pid)
+    if p["status"] not in ("approved", "rejected"):
+        raise HTTPException(409, "only an approved or rejected proposal can be undone")
+    needs_publish = False
+    if p["status"] == "approved":
+        # Approvals made before Undo existed have no snapshot: fall back to the value the
+        # card showed as "on the site now".
+        before = p.get("before") or {
+            "entryExisted": True,
+            "fieldExisted": p.get("current") not in (None, [], ""),
+            "value": p.get("current"),
+        }
+        applied = p.get("appliedValue", p.get("approvedValue"))
+        # Also take back what this approval added around the field: its source links (unless
+        # another approval of this restaurant still cites them) and today's "verified" date
+        # (unless a later approval set it). Old approvals without a snapshot keep both.
+        others = [q for q in store.load_proposals()
+                  if q["restaurantId"] == p["restaurantId"] and q["id"] != pid and q["status"] == "approved"]
+        remove, verified = [], store.KEEP
+        if "sources" in before:
+            cited = {s.get("url") for q in others for s in q.get("sources") or []}
+            remove = [s.get("url") for s in p.get("sources") or []
+                      if s.get("url") not in before["sources"] and s.get("url") not in cited]
+            if not any((q.get("decidedAt") or "") >= (p.get("decidedAt") or "") for q in others):
+                verified = before.get("verifiedAt")
+        try:
+            store.undo_field(p["restaurantId"], p["field"], before, applied, remove, verified)
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+        needs_publish = bool(p.get("publishedAt") or p.get("revertPending"))
+    back = "blocked" if p.get("overrodeBlock") else "pending"
+    proposal = store.update_proposal(
+        pid, status=back, decidedAt=None, approvedValue=None, appliedValue=None, before=None,
+        edited=None, overrodeBlock=None, publishedAt=None, revertPending=needs_publish,
+        undoneAt=dt.datetime.now().isoformat(timespec="seconds"),
+    )
+    return {"proposal": proposal, "needsPublish": needs_publish}
 
 
 @app.post("/api/proposals/{pid}/reject")
@@ -197,7 +243,9 @@ def git(*args: str) -> subprocess.CompletedProcess:
 def publish_status() -> dict:
     changed = bool(git("status", "--porcelain", "--", OVERLAY_REL).stdout.strip())
     dirty = [f for f in SITE_FILES if git("status", "--porcelain", "--", f).stdout.strip()]
-    unpublished = [p for p in store.load_proposals() if p["status"] == "approved" and not p.get("publishedAt")]
+    proposals = store.load_proposals()
+    unpublished = [p for p in proposals if p["status"] == "approved" and not p.get("publishedAt")]
+    unpublished += [p for p in proposals if p.get("revertPending")]  # undone after publishing
     ahead = git("rev-list", "--count", "@{u}..HEAD")  # committed but not pushed (e.g. a push failed)
     unpushed = int(ahead.stdout.strip() or 0) if ahead.returncode == 0 else 0
     return {
@@ -235,6 +283,7 @@ async def publish() -> dict:
     for p in proposals:
         if p["status"] == "approved" and not p.get("publishedAt"):
             p["publishedAt"] = stamp
+        p.pop("revertPending", None)
     store.save_proposals(proposals)
     return {"published": len(names), "log": log[-800:]}
 

@@ -86,7 +86,7 @@
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); }
   .card.blocked { background: #fffafa; }
-  .card.done { opacity: .55; }
+  .card.done > :not(.actions) { opacity: .55; }
   .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
   .field { font-weight: 700; font-size: 14.5px; }
   .tag { font-size: 12px; padding: 2px 9px; border-radius: 99px; }
@@ -251,6 +251,8 @@ const I18N = {
     approve: "✓ Approve", edit: "✎ Edit", reject: "Reject", saveApprove: "Save & approve",
     approveAnyway: "✓ Approve anyway", anywayHint: "Dudu blocked this. Approve it only if you know it's right.",
     overriddenTag: " (over a block)",
+    undo: "↩ Undo", undoneToast: "Undone: back in review.",
+    undonePublishToast: "Undone. It was already live: press Publish to take it off the site.",
     approvedToast: "Approved: written to dudu-updates.js", rejectedToast: "Rejected", savedToast: "Approved with your edit",
     badFormat: "Wrong format: {msg}",
     hint_holidayHours: "One per line: YYYY-MM-DD | hours (e.g. 2026-12-25 | 休息)",
@@ -314,6 +316,8 @@ const I18N = {
     approve: "✓ 批准", edit: "✎ 修改", reject: "拒绝", saveApprove: "保存并批准",
     approveAnyway: "✓ 仍然批准", anywayHint: "Dudu 拦下了这条。只有确定它是对的时候才批准。",
     overriddenTag: "（推翻拦截）",
+    undo: "↩ 撤销", undoneToast: "已撤销，回到审核列表。",
+    undonePublishToast: "已撤销。这条已经上线了：按「发布」让网站也撤回。",
     approvedToast: "已批准，写入 dudu-updates.js", rejectedToast: "已拒绝", savedToast: "已按你的修改批准",
     badFormat: "格式不对：{msg}",
     hint_holidayHours: "每行一个：YYYY-MM-DD | 时间（例：2026-12-25 | 休息）",
@@ -510,6 +514,9 @@ function proposalCard(p) {
              <button data-act="edit" data-pid="${p.id}">${t("edit")}</button>`}
         <span class="spacer"></span>
         <button class="ghost" data-act="reject" data-pid="${p.id}">${t("reject")}</button>
+      </div>` : ""}
+    ${p.status === "approved" || p.status === "rejected" ? `<div class="actions">
+        <button data-act="undo" data-pid="${p.id}">${t("undo")}</button>
       </div>` : ""}
     ${p.status === "blocked" ? `<div class="actions">
         ${editing
@@ -771,6 +778,10 @@ $("#content").addEventListener("click", async (e) => {
     if (act === "cancel") { S.editing = null; renderContent(); return; }
     if (act === "approve") { await api(`/api/proposals/${pid}/approve`, { method: "POST", body: "{}" }); toast(t("approvedToast")); }
     if (act === "reject") { await api(`/api/proposals/${pid}/reject`, { method: "POST" }); toast(t("rejectedToast")); }
+    if (act === "undo") {
+      const r = await api(`/api/proposals/${pid}/undo`, { method: "POST" });
+      toast(t(r.needsPublish ? "undonePublishToast" : "undoneToast"));
+    }
     if (act === "save") {
       const p = S.data.proposals.find((x) => x.id === pid);
       let value;
