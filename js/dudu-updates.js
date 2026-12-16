@@ -43,17 +43,6 @@ var duduUpdates = {
     ],
     "verifiedAt": "2026-12-09"
   },
-  "美心饼家": {
-    "reviewSummary": "该店已永久关闭（CLOSED_PERMANENTLY），此前评价称份量足、价格实惠，适合学生。",
-    "sources": [
-      {
-        "label": "Google Maps",
-        "url": "https://maps.google.com/?cid=13176404588804456564&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
-      }
-    ],
-    "status": "permanently_closed",
-    "verifiedAt": "2026-12-15"
-  },
   "西安味道": {
     "hours": "周一至周三、周五 11:00–15:30，17:00–21:30；周四、周六、周日 11:00–21:30",
     "sources": [
