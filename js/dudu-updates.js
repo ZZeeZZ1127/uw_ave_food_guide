@@ -613,8 +613,15 @@ var duduUpdates = {
   },
   "bv-dongbei-harvest": {
     "checkedOn": {
+      "holidayHours": "2026-12-29",
       "hours": "2026-12-29"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 11:30–23:00"
+      }
+    ],
     "hours": "周一至周五 11:30–14:30，16:30–23:00；周六、周日 11:30–23:00",
     "hoursWeekly": {
       "fri": [
@@ -2930,8 +2937,15 @@ var duduUpdates = {
   },
   "egg-street": {
     "checkedOn": {
+      "holidayHours": "2026-12-29",
       "hours": "2026-12-29"
     },
+    "holidayHours": [
+      {
+        "date": "2026-12-31",
+        "text": "休息"
+      }
+    ],
     "hours": "周一至周六 11:00–21:00；周日休息",
     "hoursWeekly": {
       "fri": [
