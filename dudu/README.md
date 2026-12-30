@@ -48,7 +48,7 @@ Everything agent-reach installs lives in `~/.agent-reach/`. Keep its browser ope
   enter the same batch done by hand or with ChatGPT. Shows a comparison table and
   chart; `cli.py report` prints it as Markdown. Stored in `data/measurements.json`.
 - 发布: commits `js/dudu-updates.js` and pushes; Vercel deploys. It refuses while your
-  own site files (index.html, app.js, restaurants.js, styles.css) have uncommitted changes.
+  own site files (index.html, app.js, art.js, hours.js, restaurants.js, styles.css) have uncommitted changes.
   It needs push access to the GitHub repo; without it, stop at 预览网站 / Preview site.
 
 ## Run it from the command line

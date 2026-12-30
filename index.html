@@ -3,360 +3,145 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UW Ave 美食攻略 · 华盛顿大学美食地图</title>
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    />
+    <title>UW Ave 美食攻略 · 今天想吃点什么</title>
+    <meta name="description" content="给 UW 学生的美食指南：看现在哪家开着，按场景和价格选，地图上直接找。" />
+    <meta name="theme-color" content="#ffb9c8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@900&family=ZCOOL+QingKe+HuangYou&display=swap" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="css/styles.css" />
   </head>
-  <body>
-    <!-- Header -->
-    <header class="header">
-      <h1 data-region="ave">🍜 UW Ave 美食攻略</h1>
-      <h1 data-region="bellevue" style="display: none">🌆 Bellevue 美食攻略</h1>
-      <p class="subtitle" data-region="ave">
-        华盛顿大学 · University Way NE · 从 41st 到 50th 的美食地图
-      </p>
-      <p class="subtitle" data-region="bellevue" style="display: none">
-        Eastside · Downtown / Crossroads / Factoria / Main St 的美食地图
-      </p>
-      <div class="meta">
-        <span data-region="ave">📍 Seattle, WA 98105</span>
-        <span data-region="bellevue" style="display: none">📍 Bellevue, WA</span>
-        <span id="restaurant-count">🏪 家餐厅收录</span>
-        <span>🕐 2026 年 11 月更新</span>
+  <body data-view="list">
+    <header class="hero">
+      <!-- Mount Rainier behind the Ave; colours follow Seattle's day and night (css) -->
+      <svg class="backdrop" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <circle class="sun" cx="772" cy="138" r="42" />
+        <g class="stars"><circle cx="90" cy="60" r="2.5" /><circle cx="330" cy="36" r="2" /><circle cx="560" cy="82" r="2.5" /><circle cx="760" cy="40" r="2" /><circle cx="1010" cy="60" r="2.5" /><circle cx="1200" cy="120" r="2" /><circle cx="1380" cy="70" r="2.5" /><circle cx="690" cy="130" r="2" /></g>
+        <path class="mtn" d="M520 420L640 352L700 330L764 268L806 246L846 190L884 168L908 128L946 112L972 118L1000 104L1034 122L1056 152L1092 176L1118 222L1166 250L1204 300L1270 338L1400 420Z" />
+        <path class="snow" d="M806 246L846 190L884 168L908 128L946 112L972 118L1000 104L1034 122L1056 152L1092 176L1118 222L1166 250L1140 262L1112 248L1098 290L1070 244L1046 316L1018 250L990 330L958 256L934 306L910 240L880 284L862 236L830 262Z" />
+        <path class="snow-shade" d="M1000 104L1034 122L1056 152L1092 176L1118 222L1166 250L1140 262L1112 248L1098 290L1070 244L1046 316L1018 250L1006 286L1022 214L996 170Z" />
+        <path class="cloud" d="M1066 96a24 24 0 0145-10 18 18 0 0131 10 15 15 0 010 29h-70a15 15 0 01-6-29z" />
+        <path class="cloud" d="M700 190a22 22 0 0142-10 17 17 0 0129 10 14 14 0 010 27h-65a14 14 0 01-6-27z" />
+        <path class="hill-far" d="M0 420V330c160-40 300-10 460 6s300-30 470-14 340 40 510-6v104z" />
+        <path class="hill" transform="translate(0 -42) scale(1.12 1.1)" d="M0 420v-54l26-34 20 26 24-40 26 42 22-28 28 36 30-46 26 40 24-24 30 34 28-42 26 38 30-28 24 34 34-40 24 34 28-24 30 30 26-40 30 42 26-28 28 26 30-44 28 44 24-30 34 34 28-42 28 38 26-26 30 32 30-42 26 40 26-26 32 30 26-44 30 42 28-26 26 30 30-40 28 38 28-28 30 34 26-42 30 40 26-26 24 28 30-38 26 32V420z" />
+      </svg>
+      <div class="wrap hero-top">
+        <div class="topbar">
+          <span class="brand">UW 美食攻略</span>
+          <div class="regions" role="group" aria-label="区域">
+            <button type="button" data-region-switch="ave">UW Ave</button>
+            <button type="button" data-region-switch="bellevue">Bellevue</button>
+          </div>
+        </div>
+        <div class="hero-line">
+          <div>
+            <h1>今天想吃点什么？</h1>
+            <p class="hero-sub">
+              <span id="region-summary"></span>
+              <span data-region="ave">可惜 Ave 上没有湖北菜……</span>
+            </p>
+          </div>
+          <button type="button" class="pick" id="pick-btn">帮我选一家</button>
+        </div>
       </div>
+      <div class="street" id="scenes" role="group" aria-label="按场景选"></div>
+      <div class="road" aria-hidden="true"></div>
     </header>
 
-    <div class="container">
-      <!-- 偏好说明 -->
-      <div class="preference-bar">
-        <span class="preference-tag sweet"
-          >🍬 喜欢甜口菜（锅包肉、糖醋排骨等等）</span
-        >
-        <span class="preference-tag visited">✅ 绿色边框 = 已探过店</span>
-        <span class="preference-tag must-try">🔥 红色标记 = 高优先级必试</span>
-        <span
-          class="preference-tag"
-          data-region="ave"
-          style="background: #fff5f5; color: #c62828"
-          >😢 Ave 上没有湖北菜……</span
-        >
-      </div>
-
-      <!-- 区域切换 (hash: #ave / #bellevue) -->
-      <div class="region-bar">
-        <button class="filter-btn active" data-region-switch="ave">
-          🎓 UW Ave
-        </button>
-        <button class="filter-btn" data-region-switch="bellevue">
-          🌆 Bellevue
-        </button>
-      </div>
-
-      <!-- 分类筛选 -->
-      <div class="filter-bar">
-        <button class="filter-btn active" data-filter="all">全部</button>
-        <button class="filter-btn" data-filter="chinese">🥢 中餐</button>
-        <button class="filter-btn" data-filter="hotpot">🍲 火锅烤肉</button>
-        <button class="filter-btn" data-filter="japanese">🍣 日料</button>
-        <button class="filter-btn" data-filter="korean">🇰🇷 韩餐</button>
-        <button class="filter-btn" data-filter="southeast">🍜 东南亚</button>
-        <button class="filter-btn" data-filter="western">🍽️ 西餐</button>
-        <button class="filter-btn" data-filter="fastfood">
-          🍔 快餐 / 咖啡轻食
-        </button>
-        <button class="filter-btn" data-filter="dessert">🍰 甜品奶茶</button>
-      </div>
-
-      <!-- 地图 -->
-      <h2 class="section-title"><span class="icon">📍</span> 美食地图</h2>
-      <div id="map"></div>
-      <div class="map-legend">
-        <span><span class="dot" style="background: #c0392b"></span> 中餐</span>
-        <span
-          ><span class="dot" style="background: #d35400"></span> 火锅烤肉</span
-        >
-        <span><span class="dot" style="background: #2c3e50"></span> 日料</span>
-        <span><span class="dot" style="background: #8e44ad"></span> 韩餐</span>
-        <span
-          ><span class="dot" style="background: #16a085"></span> 东南亚</span
-        >
-        <span><span class="dot" style="background: #5d4037"></span> 西餐</span>
-        <span><span class="dot" style="background: #e67e22"></span> 快餐</span>
-        <span
-          ><span class="dot" style="background: #e91e63"></span> 甜品奶茶</span
-        >
-      </div>
-
-      <!-- ==================== 中餐 ==================== -->
-      <h2 class="section-title" data-category="chinese">
-        <span class="icon">🥢</span> 中餐 <span class="count"></span>
-      </h2>
-
-      <div class="card-grid" data-category="chinese"></div>
-
-      <!-- ==================== 火锅烤肉 ==================== -->
-      <h2 class="section-title" data-category="hotpot">
-        <span class="icon">🍲</span> 火锅烤肉 <span class="count"></span>
-      </h2>
-
-      <div class="card-grid" data-category="hotpot"></div>
-
-      <!-- ==================== 日料 ==================== -->
-      <h2 class="section-title" data-category="japanese">
-        <span class="icon">🍣</span> 日料 <span class="count"></span>
-      </h2>
-      <div class="section-intro" data-category="japanese" data-region="ave">
-        Ave 上日料选择从平价乌冬到寿司自助都有覆盖。
-      </div>
-
-      <div class="card-grid" data-category="japanese"></div>
-
-      <!-- ==================== 韩餐 ==================== -->
-      <h2 class="section-title" data-category="korean">
-        <span class="icon">🇰🇷</span> 韩餐 <span class="count"></span>
-      </h2>
-
-      <div class="card-grid" data-category="korean"></div>
-
-      <!-- ==================== 东南亚 / 越南 ==================== -->
-      <h2 class="section-title" data-category="southeast">
-        <span class="icon">🍜</span> 东南亚 / 越南
-        <span class="count"></span>
-      </h2>
-
-      <div class="card-grid" data-category="southeast"></div>
-
-      <!-- ==================== 西餐 ==================== -->
-      <h2 class="section-title" data-category="western">
-        <span class="icon">🍽️</span> 西餐 <span class="count"></span>
-      </h2>
-
-      <div class="card-grid" data-category="western"></div>
-
-      <!-- ==================== 快餐 ==================== -->
-      <h2 class="section-title" data-category="fastfood">
-        <span class="icon">🍔</span> 快餐简餐 / 咖啡轻食
-        <span class="count"></span>
-      </h2>
-
-      <div class="card-grid" data-category="fastfood"></div>
-
-      <!-- ==================== 甜品奶茶 ==================== -->
-      <h2 class="section-title" data-category="dessert">
-        <span class="icon">🍰</span> 甜品奶茶 <span class="count"></span>
-      </h2>
-      <div class="section-intro" data-category="dessert" data-region="ave">
-        Ave 奶茶甜品竞争激烈，从台式奶茶到雪花冰都有覆盖。
-      </div>
-
-      <div class="card-grid" data-category="dessert"></div>
-
-      <div id="empty-state" class="section-intro empty-state" style="display: none">
-        🥲 这个区域暂时还没有收录该分类的餐厅，换个分类看看吧
-      </div>
-
-      <!-- ==================== Bellevue 专属 (不上地图) ==================== -->
-      <div data-region="bellevue" style="display: none">
-        <h2 class="section-title">
-          <span class="icon">🚧</span> 即将开业
-        </h2>
-        <div class="card-grid" style="grid-template-columns: 1fr">
-          <div class="card" id="bellevue-coming-soon" style="grid-column: 1 / -1">
-            <div class="card-body">
-              <ul class="dish-list">
-                <li>
-                  <span class="dish-name">🥩 Wagyu House（AYCE 和牛烤肉）</span
-                  ><span class="dish-price">Lincoln Square North 2F（鼎泰丰旧址）· 目标 2026 年底</span>
-                </li>
-                <li>
-                  <span class="dish-name">🍣 Sushi Tei（新加坡日料连锁，美国首店）</span
-                  ><span class="dish-price">Bellevue Square 原 P.F. Chang's · 延期，暂无新日期</span>
-                </li>
-                <li>
-                  <span class="dish-name">🍦 Indigo Cow + Machi Machi</span
-                  ><span class="dish-price">Main Street Flats · 暂无开业日期</span>
-                </li>
-                <li>
-                  <span class="dish-name">🍱 Nobu</span
-                  ><span class="dish-price">Avenue Bellevue · 2027 年</span>
-                </li>
-              </ul>
-              <div class="note">💡 还没开业，所以不放进地图。开业后再补成正式卡片</div>
-            </div>
+    <main class="wrap layout">
+      <section class="list-pane" aria-label="餐厅列表">
+        <div class="toolbar" id="toolbar">
+          <input type="search" id="search" placeholder="搜店名、菜名、地址" aria-label="搜店名、菜名、地址" autocomplete="off" />
+          <div class="filters">
+            <button type="button" class="chip" id="scene-chip" aria-pressed="true" title="取消这个场景" hidden></button>
+            <select id="category" aria-label="菜系"></select>
+            <button type="button" class="chip" data-toggle="open" aria-pressed="false">现在营业</button>
+            <button type="button" class="chip" data-price="15" aria-pressed="false">$15 以下</button>
+            <button type="button" class="chip" data-price="25" aria-pressed="false">$25 以下</button>
+            <button type="button" class="chip" data-toggle="visited" aria-pressed="false">ZZ 探过</button>
+            <button type="button" class="chip" data-toggle="fav" aria-pressed="false">收藏</button>
           </div>
         </div>
-
-        <h2 class="section-title">
-          <span class="icon">🛍️</span> 附近逛吃
-        </h2>
-        <div class="card-grid" style="grid-template-columns: 1fr">
-          <div class="card" id="bellevue-nearby-tips" style="grid-column: 1 / -1">
-            <div class="card-body">
-              <ul class="dish-list">
-                <li>
-                  <span class="dish-name">🛒 Crossroads 美食街</span
-                  ><span class="dish-price">E+ Noodles、楠火锅，美食街里还有很多别的可以逛；附近还有奈哥酸菜鱼、快乐小羊</span>
-                </li>
-                <li>
-                  <span class="dish-name">🏬 Factoria</span
-                  ><span class="dish-price">Sushi Omiya、Thai Ginger、天府春秋、Top Gun 早茶都在附近</span>
-                </li>
-                <li>
-                  <span class="dish-name">🥟 T&amp;T 大统华</span
-                  ><span class="dish-price">12620 SE 41st Pl（Factoria）· 有自助热食吧，逛超市的时候可以顺便吃</span>
-                </li>
-                <li>
-                  <span class="dish-name">🥢 百家超市 Asian Family Market</span
-                  ><span class="dish-price">14515 NE 20th St · 同一个广场有西安味道、Sum Yee Kae（原新瑞华）早茶，逛完超市直接吃</span>
-                </li>
-                <li>
-                  <span class="dish-name">🧋 Belgate Plaza（1075 Bellevue Way NE）</span
-                  ><span class="dish-price">沸点、茶百道、东方 Facing East 都在同一个广场</span>
-                </li>
-              </ul>
-            </div>
-          </div>
+        <div class="result-bar">
+          <span id="result-count" aria-live="polite"></span>
+          <button type="button" class="link-btn" id="clear-filters" hidden>清除筛选</button>
         </div>
-      </div>
+        <div id="results"></div>
+      </section>
 
-      <!-- ==================== 快速指南 (Ave) ==================== -->
-      <div data-region="ave">
-      <h2 class="section-title">
-        <span class="icon">📋</span> 快速决策指南 (内容不全, 仅供参考)
-      </h2>
+      <section class="map-pane" aria-label="地图">
+        <div id="map"></div>
+        <button type="button" class="map-more" id="map-more" hidden></button>
+        <div class="map-peek" id="map-peek" hidden></div>
+      </section>
+    </main>
 
-      <div class="card-grid" style="grid-template-columns: 1fr">
-        <div class="card" style="grid-column: 1 / -1">
-          <div class="card-body">
-            <h3 style="margin-bottom: 16px">按场景选餐厅</h3>
-            <table
-              style="width: 100%; border-collapse: collapse; font-size: 14px"
-            >
-              <tr style="border-bottom: 1px solid var(--border)">
-                <td style="padding: 10px 8px; font-weight: 700">
-                  🌧️ 雨天想吃暖的
-                </td>
-                <td style="padding: 10px 8px">
-                  Korean Tofu House 豆腐汤 / 川宗 水煮牛肉 / 杨国福或福原麻辣烫
-                </td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--border)">
-                <td style="padding: 10px 8px; font-weight: 700">🍬 甜口菜</td>
-                <td style="padding: 10px 8px">
-                  Mee Sum / 小达客 锅包肉 / 一二三 糖醋排骨
-                </td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--border)">
-                <td style="padding: 10px 8px; font-weight: 700">💰 穷鬼套餐</td>
-                <td style="padding: 10px 8px">
-                  川宗 $9.9 套餐 / Sizzle & Crunch $10-13 / 一二三自选 $14.99
-                </td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--border)">
-                <td style="padding: 10px 8px; font-weight: 700">🎉 聚餐请客</td>
-                <td style="padding: 10px 8px">
-                  鼎泰丰 / 川宗 / 川渝食府 / 西安味道
-                </td>
-              </tr>
-              <!-- <tr style="border-bottom: 1px solid var(--border)">
-                <td style="padding: 10px 8px; font-weight: 700">
-                  🌙 深夜赶 due 后
-                </td>
-                <td style="padding: 10px 8px">
-                  Sizzle & Crunch / Chipotle / Cafe on the Ave
-                </td>
-              </tr> -->
-              <tr style="border-bottom: 1px solid var(--border)">
-                <td style="padding: 10px 8px; font-weight: 700">
-                  🆕 还没去过的优先
-                </td>
-                <td style="padding: 10px 8px">
-                  小达客 / 煎饼师傅 / Snowy Village / Tendon Kohaku / Egg Street
-                </td>
-              </tr>
-              <tr>
-                <td style="padding: 10px 8px; font-weight: 700">🥤 甜品奶茶</td>
-                <td style="padding: 10px 8px">
-                  yantea 葡萄冰沙奶盖 (忘记具体叫什么了) → Don't Yell at Me
-                  荔枝冰沙奶盖 → Snowy Village 芒果雪花冰 → Oh Bear 鲷鱼烧
-                </td>
-              </tr>
-            </table>
-          </div>
-        </div>
-      </div>
-      </div>
+    <div class="wrap extras">
+      <!-- 还没开业的店只写在这里，不进 js/restaurants.js，也就不会上地图 -->
+      <section data-region="bellevue">
+        <h2>即将开业</h2>
+        <ul class="plain-list" id="bellevue-coming-soon">
+          <li><b>Wagyu House（AYCE 和牛烤肉）</b><span>Lincoln Square North 2F（鼎泰丰旧址）· 目标 2026 年底</span></li>
+          <li><b>Sushi Tei（新加坡日料连锁，美国首店）</b><span>Bellevue Square 原 P.F. Chang's · 延期，暂无新日期</span></li>
+          <li><b>Indigo Cow + Machi Machi</b><span>Main Street Flats · 暂无开业日期</span></li>
+          <li><b>Nobu</b><span>Avenue Bellevue · 2027 年</span></li>
+        </ul>
+      </section>
 
-      <!-- ==================== 快速指南 (Bellevue) ==================== -->
-      <div data-region="bellevue" style="display: none">
-        <h2 class="section-title">
-          <span class="icon">📋</span> 快速决策指南 (内容不全, 仅供参考)
-        </h2>
+      <section data-region="bellevue">
+        <h2>附近逛吃</h2>
+        <ul class="plain-list" id="bellevue-nearby-tips">
+          <li><b>Crossroads 美食街</b><span>E+ Noodles、楠火锅，美食街里还有很多别的可以逛；附近还有奈哥酸菜鱼、快乐小羊</span></li>
+          <li><b>Factoria</b><span>Sushi Omiya、Thai Ginger、天府春秋、Top Gun 早茶都在附近</span></li>
+          <li><b>T&amp;T 大统华</b><span>12620 SE 41st Pl（Factoria）· 有自助热食吧，逛超市的时候可以顺便吃</span></li>
+          <li><b>百家超市 Asian Family Market</b><span>14515 NE 20th St · 同一个广场有西安味道、Sum Yee Kae（原新瑞华）早茶，逛完超市直接吃</span></li>
+          <li><b>Belgate Plaza（1075 Bellevue Way NE）</b><span>沸点、茶百道、东方 Facing East 都在同一个广场</span></li>
+        </ul>
+      </section>
 
-        <div class="card-grid" style="grid-template-columns: 1fr">
-          <div class="card" style="grid-column: 1 / -1">
-            <div class="card-body">
-              <h3 style="margin-bottom: 16px">按场景选餐厅</h3>
-              <table
-                style="width: 100%; border-collapse: collapse; font-size: 14px"
-              >
-                <tr style="border-bottom: 1px solid var(--border)">
-                  <td style="padding: 10px 8px; font-weight: 700">🍲 火锅</td>
-                  <td style="padding: 10px 8px">沸点（个人小火锅，ZZ 常去）/ 老码头 / 楠火锅 / 豆捞坊（请客）</td>
-                </tr>
-                <tr style="border-bottom: 1px solid var(--border)">
-                  <td style="padding: 10px 8px; font-weight: 700">🔥 AYCE 自助</td>
-                  <td style="padding: 10px 8px">Woobling 韩式烤肉 $28-58 / 快乐小羊 / 海底捞 happy hour</td>
-                </tr>
-                <tr style="border-bottom: 1px solid var(--border)">
-                  <td style="padding: 10px 8px; font-weight: 700">🍣 日料</td>
-                  <td style="padding: 10px 8px">天丼琥珀（这一带最好吃）/ Sushi Omiya（性价比之王）/ 辉月 全明星拉面</td>
-                </tr>
-                <tr style="border-bottom: 1px solid var(--border)">
-                  <td style="padding: 10px 8px; font-weight: 700">🎉 聚餐请客</td>
-                  <td style="padding: 10px 8px">东北人家 铁锅炖 / 鼎泰丰 / 丹桂轩 / 西塔老太太</td>
-                </tr>
-                <tr style="border-bottom: 1px solid var(--border)">
-                  <td style="padding: 10px 8px; font-weight: 700">🍬 甜口</td>
-                  <td style="padding: 10px 8px">九紫湘 糖油粑粑 / LeTao 芝士蛋糕</td>
-                </tr>
-                <tr>
-                  <td style="padding: 10px 8px; font-weight: 700">🥤 奶茶</td>
-                  <td style="padding: 10px 8px">茶百道 杨枝甘露 / 吃茶三千 / 和茶楼 茶冻</td>
-                </tr>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Disclaimer -->
-      <div class="disclaimer">
-        <h4>⚠️ 免责声明 (嗯)</h4>
-        本页所有餐厅信息（菜单、价格、营业时间、评分、推荐菜品等）均基于小红书、Dealmoon、Seattle
-        Times 等公开平台 2024-2026
-        年的用户评价与报道整理而成，仅供<strong>参考</strong>，可能不准确或已过时
-        (不过在后续的更新中 会陆续解决这些问题 尽情期待)。<br /><br />
-        价格可能变动，部分餐厅可能已搬迁或关闭（如 Snooze；Bellevue 的 Great State Burger / King Leroy / Adrian's / Blazing Bagels 均已在 2026 年关门），建议出发前在 Google
-        Maps / Yelp 上核实最新营业状态与菜单。<br /><br />
-        标记为"已探
-        ✅"的为个人实际去过，其余为基于公开评价的推荐。口味因人而异，可以多试几家找到自己喜欢的
-        🍜
-      </div>
-
-      <div class="footer">
-        Made with 🍜 for UW Huskies · 2026 年 11 月更新 · 数据来源：小红书 /
-        Dealmoon / Google Maps / Seattle Times
-      </div>
+      <section id="closed-section" hidden>
+        <h2>已经关门的店</h2>
+        <ul class="plain-list" id="closed-list"></ul>
+      </section>
     </div>
-    <!-- .container -->
+
+    <footer>
+      <div class="wrap">
+      <p>
+        <b>免责声明（嗯）</b>：餐厅信息整理自小红书、Dealmoon、Seattle Times 等公开平台 2024–2026
+        年的评价与报道，营业时间来自 Google Maps，仅供参考。价格和时间可能会变，出发前最好再核实一下。
+        <span data-region="bellevue">Bellevue 的 Great State Burger / King Leroy / Adrian's / Blazing Bagels 均已在 2026 年关门。</span>
+      </p>
+      <p>
+        标着“ZZ 探过”的是本人实际去过，其余为基于公开评价的推荐。口味因人而异，可以多试几家找到自己喜欢的
+      </p>
+      <p>Made for UW Huskies<span id="updated-at"></span></p>
+      </div>
+    </footer>
+
+    <button type="button" class="view-toggle" id="view-toggle">看地图</button>
+
+    <dialog id="pick-dialog" aria-labelledby="pick-name">
+      <button type="button" class="dialog-close" data-pick="close" aria-label="关闭">×</button>
+      <p class="slip-title">点菜单</p>
+      <p class="pick-lead" id="pick-lead"></p>
+      <div class="pick-art" id="pick-art"></div>
+      <p class="pick-name" id="pick-name" aria-live="polite"></p>
+      <div id="pick-body"></div>
+      <div class="actions">
+        <button type="button" class="btn primary" data-pick="go">就吃这家</button>
+        <button type="button" class="btn" data-pick="again">换一家</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status"></div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="js/restaurants.js"></script>
     <script src="js/dudu-updates.js"></script>
+    <script src="js/hours.js"></script>
+    <script src="js/art.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

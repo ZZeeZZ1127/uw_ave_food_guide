@@ -13,6 +13,7 @@ var restaurants = [
     dataAddr: "Red Pepper, 4545 University Wy NE, Seattle, WA 98105",
     tags: ["川菜"],
     price: "$$ · $15-30",
+    scenes: ["warm", "budget", "group"],
     visited: true,
     badges: ["🔥 Ave OG 老牌"],
     dishes: [
@@ -36,6 +37,7 @@ var restaurants = [
     dataAddr: "Taste of Xi'an, 4523 University Wy NE, Seattle, WA 98105",
     tags: ["西北菜"],
     price: "$$ · ~$20",
+    scenes: ["solo", "group"],
     visited: true,
     badges: ["🔥 面食顶流"],
     dishes: [
@@ -59,6 +61,7 @@ var restaurants = [
     dataAddr: "Chuan House, 4509 University Wy NE, Seattle, WA 98105",
     tags: ["川菜"],
     price: "$$ · $20-35",
+    scenes: ["group"],
     visited: true,
     dishes: [
       { name: "干锅花菜", note: "朋友推荐" },
@@ -84,6 +87,7 @@ var restaurants = [
     dataAddr: "YGF Malatang, 4730 University Wy NE Ste 103, Seattle, WA 98105", 
     tags: ["麻辣烫"],
     price: "$$ · $15-25",
+    scenes: ["warm", "solo"],
     visited: true,
     dishes: [
       { name: "牛骨汤底麻辣烫", note: "必点" },
@@ -105,6 +109,7 @@ var restaurants = [
     dataAddr: "FY Malatang, 5000 University Way NE, Ste A, Seattle, WA 98105",
     tags: ["麻辣烫"],
     price: "$ · $12-20",
+    scenes: ["warm", "solo"],
     visited: true,
     dishes: [
       { name: "中辣牛骨汤 / 麻酱干拌", note: "推荐" },
@@ -126,6 +131,7 @@ var restaurants = [
     dataAddr: "Mee Sum Pastry, 4343 University Wy NE, Seattle, WA 98105",
     tags: ["台湾菜 / 烘焙"],
     price: "$ · $10-18",
+    scenes: ["sweet"],
     visited: true,
     badges: ["🍬 甜口友好"],
     dishes: [
@@ -148,6 +154,7 @@ var restaurants = [
     dataAddr: "Nuodle Express, 4245 University Wy NE, Seattle, WA 98105",
     tags: ["西北面食"],
     price: "$$ · $15-22",
+    scenes: ["warm", "solo"],
     visited: true,
     badges: ["🔥 连锁兰州拉面"],
     dishes: [
@@ -169,6 +176,7 @@ var restaurants = [
     dataAddr: "Master Bing, 4537A University Wy NE, Seattle, WA 98105",
     tags: ["小吃 / 北方"],
     price: "$ · $15-20",
+    scenes: ["solo"],
     visited: false,
     badges: ["🔥 煎饼果子"],
     dishes: [
@@ -193,6 +201,7 @@ var restaurants = [
     dataAddr: "Little Duck, 4100 Roosevelt Way NE, Unit B, Seattle, WA 98105",
     tags: ["东北菜"],
     price: "$$ · $20-35",
+    scenes: ["sweet", "group"],
     visited: false,
     badges: ["🍬 甜口锅包肉"],
     dishes: [
@@ -215,6 +224,7 @@ var restaurants = [
     dataAddr: "Bite and Bento, 4241 University Way NE, Seattle, WA 98105",
     tags: ["中式快餐"],
     price: "$ · $14.99",
+    scenes: ["sweet", "budget", "solo"],
     visited: true,
     badges: ["🍬 糖醋排骨"],
     dishes: [
@@ -236,6 +246,7 @@ var restaurants = [
     dataAddr: "Win Feng Noodles, 4311 University Wy NE, Seattle, WA 98105",
     tags: ["桂林米粉"],
     price: "$$ · ~$16",
+    scenes: ["warm", "solo"],
     visited: true,
     dishes: [
       { name: "双拼米粉（牛肚+猪舌）", note: "$15.99" },
@@ -256,6 +267,7 @@ var restaurants = [
     dataAddr: "Din Tai Fung, 2621 NE 46th St, Seattle, WA 98105", 
     tags: ["台湾 / 小笼包"],
     price: "$$$ · $25-45",
+    scenes: ["sweet", "group"],
     visited: true,
     badges: ["🔥 朋友聚餐"],
     dishes: [
@@ -278,6 +290,7 @@ var restaurants = [
     dataAddr: "Lee's Kitchen, 4106 Brooklyn Ave NE #102B, Seattle, WA 98105",
     tags: ["中餐 / 简餐"],
     price: "$ · $12-20",
+    scenes: ["solo"],
     visited: true,
     dishes: [
       { name: "猪杂面", note: "推荐" },
@@ -301,6 +314,7 @@ var restaurants = [
     dataAddr: "Qiao Lin Hotpot, 1510 7th Ave, Seattle, WA 98101",
     tags: ["重庆火锅"],
     price: "$$$ · $30-60",
+    scenes: ["warm", "group"],
     visited: true,
     badges: ["🔥 Happy Hour 69折"],
     dishes: [
@@ -327,6 +341,7 @@ var restaurants = [
     dataAddr: "Honeybee Fried Chicken, 4744 University Wy NE Ste A, Seattle, WA 98105", 
     tags: ["炸鸡 / 便当"],
     price: "$ · $8-15",
+    scenes: ["budget", "solo"],
     visited: true,
     badges: ["🔥 朋友认证：盐酥鸡 Ave 第一"],
     dishes: [
@@ -350,6 +365,7 @@ var restaurants = [
     dataAddr: "Rondo Japanese Kitchen, 224 Broadway E, Seattle, WA 98102",
     tags: ["日料 / 居酒屋风"],
     price: "$$ · $20-35",
+    scenes: ["solo"],
     visited: true,
     dishes: [
       { name: "咖喱饭", note: "ZZ 亲自品尝" },
@@ -392,6 +408,7 @@ var restaurants = [
     dataAddr: "Yu Sushi, 4129 University Way NE, Seattle, WA 98105",
     tags: ["日料 / 寿司"],
     price: "$$ · $20-35",
+    scenes: ["warm"],
     visited: true,
     dishes: [
       { name: "寿喜锅", note: "ZZ 亲自品尝" },
@@ -400,6 +417,7 @@ var restaurants = [
   },
   {
     id: "sumo-sushi-AYCE",
+    noPick: true,
     category: "japanese",
     name: "Sumo Sushi AYCE",
     nameEn: "Sumo Sushi AYCE",
@@ -409,6 +427,7 @@ var restaurants = [
     dataAddr: "Sumo Sushi, 5000 University Way NE, Ste G, Seattle, WA 98105",
     tags: ["日料自助"],
     price: "$$$ · $30-35/人",
+    scenes: ["ayce"],
     visited: true,
     dishes: [
       { name: "寿司卷 + 刺身 All You Can Eat" },
@@ -429,6 +448,7 @@ var restaurants = [
     dataAddr: "U:Don, 4515 University Way NE, Seattle, WA 98105",
     tags: ["日式乌冬"],
     price: "$ · ~$16",
+    scenes: ["warm", "solo", "budget"],
     visited: true,
     badges: ["🔥 性价比高"],
     dishes: [
@@ -472,6 +492,7 @@ var restaurants = [
     dataAddr: "The BoB, 4131 University Wy NE, Seattle, WA 98105",
     tags: ["韩餐"],
     price: "$$ · $15-25",
+    scenes: ["solo"],
     visited: true,
     dishes: [
       { name: "石锅拌饭（记得加个蛋）", note: "ZZ 每次必点" },
@@ -491,6 +512,7 @@ var restaurants = [
     dataAddr: "Korean Tofu House, 4142 Brooklyn Ave NE, Seattle, WA 98105",
     tags: ["韩式豆腐汤"],
     price: "$$ · $18-30",
+    scenes: ["warm", "solo"],
     visited: true,
     badges: ["🔥 雨天首选"],
     dishes: [
@@ -513,6 +535,7 @@ var restaurants = [
     dataAddr: "Egg Street, 4507 University Wy NE, Seattle, WA 98105",
     tags: ["韩式简餐"],
     price: "$$ · $15-25",
+    scenes: ["warm", "solo"],
     visited: false,
     badges: ["🆕 2025 新开"],
     dishes: [
@@ -534,6 +557,7 @@ var restaurants = [
     dataAddr: "Kong Tofu House, 1414 NE 42nd St, STE 103A, Seattle, WA 98105",
     tags: ["韩式豆腐汤"],
     price: "$$ · $18-28",
+    scenes: ["warm", "solo"],
     visited: true,
     dishes: [
     ],
@@ -552,6 +576,7 @@ var restaurants = [
     dataAddr: "Sizzle and Crunch, 1313 NE 42nd St, Seattle, WA 98105",
     tags: ["越南烤肉饭"],
     price: "$ · $10-13",
+    scenes: ["budget", "solo"],
     visited: true,
     badges: ["🔥 午餐队伍通常很长"],
     dishes: [
@@ -573,6 +598,7 @@ var restaurants = [
     dataAddr: "Thai Tom, 4543 University Way NE, Seattle, WA 98105",
     tags: ["泰餐"],
     price: "$$ · $20-30",
+    scenes: ["sweet"],
     visited: false,
     badges: ["🔥 不可错过"],
     dishes: [
@@ -596,6 +622,7 @@ var restaurants = [
     dataAddr: "Araya's Place, 5240 University Way NE, Seattle, WA 98105",
     tags: ["泰式素食"],
     price: "$$ · $15-25",
+    scenes: ["solo"],
     visited: false,
     dishes: [
       { name: "Tom Kha 汤", note: "必点" },
@@ -614,6 +641,7 @@ var restaurants = [
     dataAddr: "Pho Shizzle, 4235 University Way NE, Seattle, WA 98105",
     tags: ["越南 Pho"],
     price: "$$ · $15-20",
+    scenes: ["warm", "solo"],
     visited: true,
     dishes: [
       { name: "Pho（越南牛肉粉）" },
@@ -634,6 +662,7 @@ var restaurants = [
     dataAddr: "Little Thai Restaurant, 4142 Brooklyn Ave NE #105, Seattle, WA 98105",
     tags: ["泰餐"],
     price: "$ · $12-18",
+    scenes: ["solo"],
     visited: true,
     dishes: [
       { name: "Pad Thai" },
@@ -655,6 +684,7 @@ var restaurants = [
     dataAddr: "Chipotle, 4229 University Way NE, Seattle, WA 98105",
     tags: ["墨西哥快餐"],
     price: "$ · $10-15",
+    scenes: ["solo"],
     visited: true,
     dishes: [
       { name: "Burrito / Burrito Bowl" },
@@ -674,6 +704,7 @@ var restaurants = [
     dataAddr: "Raising Cane's, 4345 University Way NE, Seattle, WA 98105",
     tags: ["炸鸡"],
     price: "$ · $10-15",
+    scenes: ["solo"],
     visited: false,
     badges: ["🆕 西雅图首店"],
     dishes: [
@@ -696,6 +727,7 @@ var restaurants = [
     dataAddr: "Cafe on the Ave, 4201 University Wy NE, Seattle, WA 98105",
     tags: ["咖啡 / 餐厅"],
     price: "$$ · $15-25",
+    scenes: ["solo"],
     visited: true,
     badges: ["🔥 转角地标"],
     dishes: [
@@ -719,6 +751,7 @@ var restaurants = [
     dataAddr: "Cultivate UW, 1218 NE Campus Pkwy, Seattle, WA 98105",
     tags: ["新美式 Gastropub"],
     price: "$ · $8-15",
+    scenes: ["solo"],
     visited: true,
     dishes: [
       { name: "NY Strip Steak Frites", note: "ZZ 亲自品尝推荐" },
@@ -744,6 +777,7 @@ var restaurants = [
     visited: true,
     dishes: [
       { name: "古早鲜奶茶 / 桂花茉莉鲜奶茶" },
+      { name: "荔枝冰沙奶盖", note: "推荐" },
     ],
   },
   {
@@ -757,6 +791,7 @@ var restaurants = [
     dataAddr: "YAN tea, 4744 University Wy NE, Seattle, WA 98105",
     tags: ["奶茶"],
     price: "$ · $6-9",
+    scenes: ["sweet"],
     visited: true,
     badges: ["🔥 西雅图奶茶天花板"],
     dishes: [
@@ -809,6 +844,7 @@ var restaurants = [
   },
   {
     id: "snooze",
+    closed: true,
     category: "dessert",
     name: "Snooze",
     nameEn: "雪花冰",
@@ -836,6 +872,7 @@ var restaurants = [
     dataAddr: "Snowy Village, 5264 University Way NE, Seattle, WA 98105",
     tags: ["韩式刨冰"],
     price: "$ · $10-15",
+    scenes: ["sweet"],
     visited: false,
     dishes: [
       { name: "芒果雪花冰", note: "🍬 必点" },
@@ -856,6 +893,7 @@ var restaurants = [
     dataAddr: "Oh Bear Cafe & Teahouse, 4708 11th Ave NE, Seattle, WA 98105",
     tags: ["鲷鱼烧 / 甜品"],
     price: "$ · $5-10",
+    scenes: ["sweet"],
     visited: false,
     dishes: [
       { name: "提拉米苏鲷鱼烧", note: "🍬 必点" },
@@ -899,6 +937,7 @@ var restaurants = [
     dataAddr: "Ku Sushi and Izakaya, 5210 University Wy NE, Seattle, WA 98105",
     tags: ["日料 / 寿司"],
     price: "$ · $10-20",
+    scenes: ["budget", "solo"],
     visited: true,
     badges: ["🔥 Sushi Rolls 5 折"],
     dishes: [
@@ -921,6 +960,7 @@ var restaurants = [
     dataAddr: "JOEY U-Village, 2603 NE 46th St, Seattle, WA 98105",
     tags: ["西餐 / 时尚餐厅"],
     price: "$$$$ · ~$50/人",
+    scenes: ["group"],
     visited: true,
     badges: ["⚠️ 人均偏高"],
     dishes: [
@@ -943,6 +983,7 @@ var restaurants = [
     dataAddr: "Shake Shack University Village, Seattle, WA 98105",
     tags: ["汉堡"],
     price: "$$ · $15-25",
+    scenes: ["solo"],
     visited: true,
     badges: ["🔥 网红连锁"],
     dishes: [
@@ -1003,6 +1044,7 @@ var restaurants = [
     dataAddr: "Solo Noodle, 1409 NE 45th St, Seattle, WA 98105",
     tags: ["牛肉面"],
     price: "$$ · ~$15-20",
+    scenes: ["warm", "solo"],
     visited: true,
     badges: ["🔥 量大管饱"],
     dishes: [
@@ -1029,6 +1071,7 @@ var restaurants = [
     dataAddr: "DongBei Harvest, 13433 NE 20th St Ste G, Bellevue, WA 98005",
     tags: ["东北菜 / 烤串"],
     price: "$$ · ~$30/人",
+    scenes: ["warm", "group"],
     visited: true,
     badges: ["🔥 聚餐热闹"],
     dishes: [
@@ -1052,6 +1095,7 @@ var restaurants = [
     dataAddr: "Din Tai Fung, 10455 NE 8th St, Bellevue, WA 98004",
     tags: ["台湾 / 小笼包"],
     price: "$$$ · $25-45",
+    scenes: ["sweet", "group"],
     visited: true,
     dishes: [
       { name: "小笼包", note: "必点" },
@@ -1074,6 +1118,7 @@ var restaurants = [
     dataAddr: "E+ Noodles, Crossroads Bellevue, 15600 NE 8th St, Bellevue, WA 98008",
     tags: ["麻辣烫"],
     price: "$ · $12-18",
+    scenes: ["warm", "budget", "solo"],
     visited: true,
     badges: ["🔥 量大管饱"],
     dishes: [
@@ -1095,6 +1140,7 @@ var restaurants = [
     dataAddr: "Xiang House, 15015 Main St Ste 107, Bellevue, WA 98007",
     tags: ["湘菜 / 长沙小吃"],
     price: "$$ · $15-25",
+    scenes: ["sweet", "solo"],
     visited: false,
     badges: ["🆕 2026 新开", "🍬 甜口友好"],
     dishes: [
@@ -1118,6 +1164,7 @@ var restaurants = [
     dataAddr: "Dan Gui Sichuan Cuisine, 13112 NE 20th St Ste 300, Bellevue, WA 98005",
     tags: ["川菜 / 湘菜"],
     price: "$$ · $25-35",
+    scenes: ["group"],
     visited: false,
     dishes: [
       { name: "湖南活水焖鱼 / 茶油炒土鸡 / 小炒肉", note: "小红书推荐 · 新菜" },
@@ -1160,6 +1207,7 @@ var restaurants = [
     dataAddr: "Facing East, 1075 Bellevue Way NE, Bellevue, WA 98004",
     tags: ["台湾菜"],
     price: "$$ · $20-30",
+    scenes: ["solo"],
     visited: false,
     dishes: [
       { name: "刈包 / 台式便当" },
@@ -1180,6 +1228,7 @@ var restaurants = [
     dataAddr: "Nai Brother Chinese Sauerkraut Fish, 1299 156th Ave NE Ste 133, Bellevue, WA 98007",
     tags: ["酸菜鱼"],
     price: "$$ · $20-30",
+    scenes: ["warm"],
     visited: false,
     dishes: [
       { name: "老坛酸菜鱼", note: "招牌" },
@@ -1200,6 +1249,7 @@ var restaurants = [
     dataAddr: "Tasty Time 425, 2217 140th Ave NE, Bellevue, WA 98005",
     tags: ["烧烤串 / KTV"],
     price: "$$ · $25-40",
+    scenes: ["group"],
     visited: false,
     badges: ["🔥 夜宵 + 唱 K"],
     dishes: [
@@ -1224,6 +1274,7 @@ var restaurants = [
     dataAddr: "Sushi Omiya, 3928 Factoria Square Mall SE, Bellevue, WA 98006",
     tags: ["回转寿司"],
     price: "$$ · $20-30",
+    scenes: ["budget", "solo"],
     visited: true,
     badges: ["🔥 性价比之王"],
     dishes: [
@@ -1246,6 +1297,7 @@ var restaurants = [
     dataAddr: "Kizuki Ramen & Izakaya, Bellevue Square, 575 Bellevue Way NE, Bellevue, WA 98004",
     tags: ["拉面 / 居酒屋"],
     price: "$$ · $18-25",
+    scenes: ["warm", "solo"],
     visited: true,
     dishes: [
       { name: "全明星拉面（All-Star Ramen）", note: "ZZ 推荐" },
@@ -1292,6 +1344,7 @@ var restaurants = [
     dataAddr: "Mama Xita BBQ, 550 106th Ave NE Ste 101, Bellevue, WA 98004",
     tags: ["朝鲜族烤肉"],
     price: "$$$ · $35-50",
+    scenes: ["group"],
     visited: true,
     badges: ["🆕 美国首店"],
     dishes: [
@@ -1314,6 +1367,7 @@ var restaurants = [
     dataAddr: "Woobling Korean BBQ, 989 112th Ave NE #205, Bellevue, WA 98004",
     tags: ["韩式烤肉自助"],
     price: "$$$ · $28-58/人",
+    scenes: ["ayce", "group"],
     visited: true,
     badges: ["🔥 AYCE 自助"],
     dishes: [
@@ -1383,6 +1437,7 @@ var restaurants = [
     dataAddr: "Boiling Point, 1075 Bellevue Way NE, Bellevue, WA 98004",
     tags: ["台式小火锅"],
     price: "$$ · $18-25",
+    scenes: ["warm", "solo"],
     visited: true,
     badges: ["🔥 量大管饱"],
     dishes: [
@@ -1405,6 +1460,7 @@ var restaurants = [
     dataAddr: "Haidilao Hot Pot Bellevue, 188 106th Ave NE Ste 210, Bellevue, WA 98004",
     tags: ["川味火锅"],
     price: "$$$ · $30-40/人",
+    scenes: ["warm", "ayce", "group"],
     visited: true,
     badges: ["🔥 Happy Hour AYCE"],
     dishes: [
@@ -1429,6 +1485,7 @@ var restaurants = [
     dataAddr: "Happy Lamb Hot Pot, 1411 156th Ave NE Ste A, Bellevue, WA 98007",
     tags: ["蒙古火锅"],
     price: "$$ · $27-40/人",
+    scenes: ["warm", "ayce", "group"],
     visited: true,
     badges: ["🔥 AYCE 自助"],
     dishes: [
@@ -1452,6 +1509,7 @@ var restaurants = [
     dataAddr: "Lao Ma Tou Hot Pot, 288 106th Ave NE Ste 200, Bellevue, WA 98004",
     tags: ["重庆火锅"],
     price: "$$$ · $35-50",
+    scenes: ["warm", "group"],
     visited: false,
     dishes: [
       { name: "牛油麻辣锅 / 鸳鸯锅", note: "招牌" },
@@ -1473,6 +1531,7 @@ var restaurants = [
     dataAddr: "The Dolar Shop, 11111 NE 8th St, Bellevue, WA 98004",
     tags: ["精致火锅"],
     price: "$$$ · $40-60",
+    scenes: ["warm", "group"],
     visited: false,
     dishes: [
       { name: "个人小锅 + 和牛 / 海鲜拼盘" },
@@ -1493,6 +1552,7 @@ var restaurants = [
     dataAddr: "Nan Hotpot, 15600 NE 8th St Ste O18, Bellevue, WA 98008",
     tags: ["川味火锅"],
     price: "$$ · $25-40",
+    scenes: ["warm", "group"],
     visited: false,
     dishes: [
       { name: "卤味拼盘", note: "评价里常提到" },
@@ -1516,6 +1576,7 @@ var restaurants = [
     dataAddr: "Shake Shack, 503 Bellevue Way NE, Bellevue, WA 98004",
     tags: ["汉堡"],
     price: "$$ · $15-25",
+    scenes: ["solo"],
     visited: true,
     dishes: [
       { name: "'Shroom Burger（炸波特菇 + 拉丝芝士）", note: "ZZ 推荐" },
@@ -1537,6 +1598,7 @@ var restaurants = [
     dataAddr: "La Mar Cocina Peruana, 10508 Main St, Bellevue, WA 98004",
     tags: ["秘鲁菜"],
     price: "$$$$ · $50+",
+    scenes: ["group"],
     visited: false,
     dishes: [
       { name: "Ceviche（秘鲁酸橘汁腌鱼）", note: "招牌" },
@@ -1622,6 +1684,7 @@ var restaurants = [
     dataAddr: "LeTao, The Shops at The Bravern, 11111 NE 8th St, Bellevue, WA 98004",
     tags: ["甜品 / 芝士蛋糕"],
     price: "$$ · $10-40",
+    scenes: ["sweet"],
     visited: false,
     badges: ["🍬 甜口友好"],
     dishes: [
@@ -1646,6 +1709,7 @@ var restaurants = [
     dataAddr: "Baron's Sino Kitchen & Bar, 500 Bellevue Way NE #210, Bellevue, WA 98004",
     tags: ["创意中餐 / 京菜"],
     price: "$$$ · $35-50",
+    scenes: ["group"],
     visited: false,
     badges: ["🔥 约会 / 请客"],
     dishes: [
@@ -1668,6 +1732,7 @@ var restaurants = [
     dataAddr: "Peony Kitchen, 10317 Main St #100, Bellevue, WA 98004",
     tags: ["江浙 / 创意中餐"],
     price: "$$$ · $30-45",
+    scenes: ["sweet"],
     visited: false,
     dishes: [
       { name: "小笼包", note: "小红书推荐" },
@@ -1689,6 +1754,7 @@ var restaurants = [
     dataAddr: "Dough Zone, 10360 Main St Ste E, Bellevue, WA 98004",
     tags: ["包子 / 小笼包"],
     price: "$$ · $20-30",
+    scenes: ["budget", "solo"],
     visited: false,
     dishes: [
       { name: "Q-Bao 生煎包", note: "招牌" },
@@ -1710,6 +1776,7 @@ var restaurants = [
     dataAddr: "Sum Yee Kae, 14505 NE 20th St, Bellevue, WA 98007",
     tags: ["粤菜 / 早茶"],
     price: "$$ · $25-40",
+    scenes: ["group"],
     visited: false,
     dishes: [
       { name: "经典点心（虾饺 / 烧卖 / 肠粉）", note: "早茶" },
@@ -1731,6 +1798,7 @@ var restaurants = [
     dataAddr: "Taste of Xi'an, 14515 NE 20th St, Bellevue, WA 98007",
     tags: ["西北菜"],
     price: "$$ · ~$20",
+    scenes: ["warm", "solo"],
     visited: false,
     dishes: [
       { name: "油泼辣子面 / 羊肉泡馍" },
@@ -1752,6 +1820,7 @@ var restaurants = [
     dataAddr: "Royal Kitchen, 13200 NE 20th St Ste 400, Bellevue, WA 98005",
     tags: ["粤菜 / 早茶"],
     price: "$$ · $20-35",
+    scenes: ["group"],
     visited: false,
     dishes: [
       { name: "糯米鸡 / 凤爪 / 粉蒸排骨", note: "Dealmoon 推荐" },
@@ -1773,6 +1842,7 @@ var restaurants = [
     dataAddr: "Top Gun Seafood Restaurant, 12450 SE 38th St, Bellevue, WA 98006",
     tags: ["粤菜 / 早茶"],
     price: "$$ · $25-40",
+    scenes: ["group"],
     visited: false,
     dishes: [
       { name: "叉烧包 / 虎皮凤爪", note: "推荐" },
@@ -1815,6 +1885,7 @@ var restaurants = [
     dataAddr: "Hokkaido Ramen Santouka, 103 Bellevue Way NE, Bellevue, WA 98004",
     tags: ["北海道拉面"],
     price: "$$ · $18-25",
+    scenes: ["warm", "solo"],
     visited: false,
     dishes: [
       { name: "盐味豚骨拉面（Shio）", note: "招牌" },

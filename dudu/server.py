@@ -33,7 +33,7 @@ import verifier
 
 PORT = 8765
 DASHBOARD = Path(__file__).resolve().parent / "dashboard"
-SITE_FILES = ["index.html", "js/app.js", "js/restaurants.js", "css/styles.css"]
+SITE_FILES = ["index.html", "js/app.js", "js/art.js", "js/hours.js", "js/restaurants.js", "css/styles.css"]
 OVERLAY_REL = "js/dudu-updates.js"
 
 app = FastAPI(title="Dudu")
