@@ -743,7 +743,8 @@ var duduUpdates = {
         "url": "https://maps.google.com/?cid=11292887205060127406&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
       }
     ],
-    "verifiedAt": "2026-12-29"
+    "verifiedAt": "2026-12-29",
+    "visited": true
   },
   "bv-e-noodles": {
     "checkedOn": {
@@ -1372,7 +1373,8 @@ var duduUpdates = {
         "url": "https://maps.google.com/?cid=15652045250297670437&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
       }
     ],
-    "verifiedAt": "2026-12-29"
+    "verifiedAt": "2026-12-29",
+    "visited": true
   },
   "bv-naige": {
     "checkedOn": {
@@ -1449,7 +1451,8 @@ var duduUpdates = {
         "url": "https://maps.google.com/?cid=6961855485916021593&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
       }
     ],
-    "verifiedAt": "2026-12-29"
+    "verifiedAt": "2026-12-29",
+    "visited": true
   },
   "bv-nan-hotpot": {
     "checkedOn": {
@@ -2078,7 +2081,8 @@ var duduUpdates = {
         "url": "https://maps.google.com/?cid=2145719842958785709&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
       }
     ],
-    "verifiedAt": "2026-12-29"
+    "verifiedAt": "2026-12-29",
+    "visited": true
   },
   "bv-teabydo": {
     "checkedOn": {
