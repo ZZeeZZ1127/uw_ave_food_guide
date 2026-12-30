@@ -35,6 +35,8 @@ Everything agent-reach installs lives in `~/.agent-reach/`. Keep its browser ope
 
 - Left: restaurants by region, when Dudu last checked each one, and how many updates
   wait for review. Tick some (or "最久没查的 10 家") and press 🔍 to start a check.
+- 探过 / 没去过 on each row: your own mark, click to change it. The site's ZZ stamp, counts and
+  "ZZ没去过" follow after 发布. Kept in `js/dudu-updates.js` only where it differs from `restaurants.js`.
 - ⚡ 快速检查: status, weekly hours, this week's holidays and the map pin of every restaurant (or
   the ticked ones), from Google only. No agents and no course gateway; all 86 take about 5 seconds.
 - Top: live view of the agents while they work (each tool call, hook block, verdict).

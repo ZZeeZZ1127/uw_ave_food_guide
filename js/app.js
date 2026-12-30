@@ -71,6 +71,7 @@ function applyDuduOverlay() {
     var u = updates[r.id];
     u = u && typeof u === "object" ? u : null;
     r.dudu = u;
+    if (u && typeof u.visited === "boolean") r.visited = u.visited; // set by the owner in the dashboard
     if (u && u.location) {
       r.address = u.location.address || r.address;
       r.dataAddr = u.location.dataAddr || r.dataAddr;

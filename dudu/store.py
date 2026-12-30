@@ -58,9 +58,10 @@ def restaurant_index() -> dict[str, dict[str, Any]]:
 
 
 def load_overlay() -> dict[str, dict[str, Any]]:
-    if not OVERLAY_JS.exists():
-        return {}
-    src = OVERLAY_JS.read_text(encoding="utf-8")
+    return parse_overlay(OVERLAY_JS.read_text(encoding="utf-8")) if OVERLAY_JS.exists() else {}
+
+
+def parse_overlay(src: str) -> dict[str, dict[str, Any]]:
     start = src.index("{")
     end = src.rstrip().rstrip(";").rindex("}") + 1
     return json.loads(src[start:end])
@@ -149,6 +150,21 @@ def mark_checked(restaurant_id: str, fields: list[str]) -> bool:
     return True
 
 
+def set_visited(restaurant_id: str, visited: bool) -> None:
+    """The owner says whether they have been there. This is theirs to set, not something Dudu
+    checks, so it has no source or date. Only a difference from js/restaurants.js is kept."""
+    listed = bool(restaurant_index()[restaurant_id].get("visited"))
+    overlay = load_overlay()
+    entry = overlay.setdefault(restaurant_id, {})
+    if visited == listed:
+        entry.pop("visited", None)
+    else:
+        entry["visited"] = visited
+    if not entry:
+        overlay.pop(restaurant_id)
+    save_overlay(overlay)
+
+
 def entry_snapshot(restaurant_id: str, field: str) -> dict[str, Any]:
     """What one overlay field looked like before an approval, so it can be undone exactly."""
     entry = load_overlay().get(restaurant_id)
@@ -198,7 +214,10 @@ def undo_field(
             entry["sources"] = [s for s in entry.get("sources", []) if s.get("url") not in remove_sources]
         _restamp(entry, before.get("verifiedAt"))
         if not before.get("entryExisted", True) and not any(k in entry for k in CONTENT_FIELDS):
-            overlay.pop(restaurant_id, None)  # the approval created this entry: remove it again
+            # The approval created this entry: remove it again, but keep the owner's own mark.
+            overlay.pop(restaurant_id, None)
+            if "visited" in entry:
+                overlay[restaurant_id] = {"visited": entry["visited"]}
     before_text = OVERLAY_JS.read_text(encoding="utf-8") if OVERLAY_JS.exists() else ""
     save_overlay(overlay)
     return OVERLAY_JS.read_text(encoding="utf-8") != before_text

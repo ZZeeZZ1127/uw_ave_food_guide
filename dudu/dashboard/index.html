@@ -33,7 +33,7 @@
   .spacer { flex: 1; }
 
   .layout { flex: 1; display: flex; min-height: 0; }
-  aside { width: 310px; border-right: 1px solid var(--line); background: #fffdfb; display: flex; flex-direction: column; min-height: 0; }
+  aside { width: 350px; border-right: 1px solid var(--line); background: #fffdfb; display: flex; flex-direction: column; min-height: 0; }
   .side-top { padding: 14px; display: flex; flex-direction: column; gap: 9px; border-bottom: 1px solid var(--line); }
   .seg { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
   .seg button { flex: 1; border: 0; background: transparent; padding: 5px; border-radius: 7px; color: var(--dim); }
@@ -50,6 +50,8 @@
   .row .en { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .when { font-size: 11.5px; color: var(--dim); text-align: right; white-space: nowrap; }
   .row .when.never { color: var(--amber); }
+  .row .been { flex: none; padding: 3px 9px; border-radius: 99px; border-style: dashed; color: var(--dim); font-size: 12px; white-space: nowrap; }
+  .row .been[aria-pressed="true"] { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .pill { display: inline-block; min-width: 20px; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 600; text-align: center; }
   .pill.pending { background: var(--accent); color: #fff; }
   .side-foot { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
@@ -236,6 +238,10 @@ const I18N = {
     commitFirst: "Commit your own site changes first: {files}",
     publishTitle: "Publish to the site?",
     publishText: "This commits <code>js/dudu-updates.js</code> and pushes it to GitHub; Vercel then deploys uw-ave-food-guide.vercel.app.",
+    been: "Visited", notBeen: "Not yet", beenLabel: "Visited: {name}", beenHint: "Have you eaten here? Click to change",
+    beenDone: "{name} marked as visited. Publish to put it on the site.",
+    notBeenDone: "{name} marked as not visited yet. Publish to put it on the site.",
+    beenFailed: "Could not save: {msg}",
     cancel: "Cancel", publishGo: "Commit & push",
     published: "Published {n} restaurant(s) 🎉", publishFailed: "Publish failed: {msg}",
     runActive: "Dudu is checking", runDone: "Check finished", runCount: "{done}/{total} restaurants · {m} min {s} s",
@@ -305,6 +311,10 @@ const I18N = {
     commitFirst: "先提交你自己改的网站代码：{files}",
     publishTitle: "发布到网站？",
     publishText: "会提交 <code>js/dudu-updates.js</code> 并推送到 GitHub，Vercel 会自动部署到 uw-ave-food-guide.vercel.app。",
+    been: "探过", notBeen: "没去过", beenLabel: "探过：{name}", beenHint: "你去过这家吗？点一下切换",
+    beenDone: "{name} 已标为探过，发布后网站会更新。",
+    notBeenDone: "{name} 已标为没去过，发布后网站会更新。",
+    beenFailed: "没存上：{msg}",
     cancel: "取消", publishGo: "提交并推送",
     published: "已发布 {n} 家 🎉", publishFailed: "发布失败：{msg}",
     runActive: "Dudu 正在检查", runDone: "检查完成", runCount: "{done}/{total} 家 · {m} 分 {s} 秒",
@@ -471,6 +481,7 @@ function renderList() {
       <div class="names"><div class="zh">${esc(r.name)}</div><div class="en">${esc(r.nameEn || r.address || "")}</div></div>
       ${pend ? `<span class="pill pending">${pend}</span>` : ""}
       <div class="when ${checked || quick ? "" : "never"}">${esc(when)}</div>
+      <button class="been" data-been="${esc(r.id)}" aria-pressed="${r.visited}" aria-label="${esc(t("beenLabel", { name: r.name }))}" title="${esc(t("beenHint"))}">${esc(t(r.visited ? "been" : "notBeen"))}</button>
     </div>`;
   });
   $("#list").innerHTML = rows.join("") || `<div class="blank">${esc(t("noMatch"))}</div>`;
@@ -749,9 +760,35 @@ $("#tabs").addEventListener("click", (e) => {
 $("#list").addEventListener("click", (e) => {
   const sel = e.target.closest("[data-sel]");
   if (sel) { sel.checked ? S.selected.add(sel.dataset.sel) : S.selected.delete(sel.dataset.sel); renderList(); return; }
+  const been = e.target.closest("[data-been]");
+  if (been) { toggleVisited(been.dataset.been); return; }
   const row = e.target.closest(".row"); if (!row) return;
   S.focus = S.focus === row.dataset.id ? null : row.dataset.id; renderList(); renderContent();
 });
+// The button changes at once; saving takes a moment, one after another so quick clicks stay in order.
+let visitedQueue = Promise.resolve();
+function toggleVisited(id) {
+  const r = S.data.restaurants.find((x) => x.id === id);
+  const visited = !r.visited;
+  showVisited(id, visited);
+  visitedQueue = visitedQueue.then(async () => {
+    try {
+      await api("/api/visited", { method: "POST", body: JSON.stringify({ id, visited }) });
+      S.publish = await api("/api/publish").catch(() => S.publish);
+      toast(t(visited ? "beenDone" : "notBeenDone", { name: r.name }));
+    } catch (err) {
+      showVisited(id, !visited);
+      toast(t("beenFailed", { msg: err.message }));
+    }
+    renderPublish();
+  });
+}
+function showVisited(id, visited) {
+  S.data.restaurants.find((x) => x.id === id).visited = visited;
+  renderList();
+  const button = [...document.querySelectorAll("[data-been]")].find((b) => b.dataset.been === id);
+  if (button) button.focus({ preventScroll: true });
+}
 $("#selStale").addEventListener("click", () => {
   const rs = restaurantsInRegion().slice().sort((a, b) =>
     ((a.check && a.check.checkedAt) || "").localeCompare((b.check && b.check.checkedAt) || ""));
@@ -838,7 +875,7 @@ $("#content").addEventListener("click", async (e) => {
 $("#publishBtn").addEventListener("click", () => {
   const p = S.publish;
   if (p.otherDirty.length) { toast(t("commitFirst", { files: p.otherDirty.join(", ") })); return; }
-  $("#publishText").innerHTML = t("publishText") + `<ul>${p.restaurants.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  $("#publishText").innerHTML = t("publishText") + `<ul>${p.restaurants.map((n) => `<li>${esc(n)}${p.visited && n in p.visited ? ` · ${esc(t(p.visited[n] ? "been" : "notBeen"))}` : ""}</li>`).join("")}</ul>`;
   $("#publishDialog").showModal();
 });
 $("#publishCancel").addEventListener("click", () => $("#publishDialog").close());

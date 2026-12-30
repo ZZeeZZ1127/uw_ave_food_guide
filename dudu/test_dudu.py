@@ -282,6 +282,41 @@ class QuickCheck(Case):
         self.assertEqual(self.proposal("hours")["status"], "pending")
 
 
+class Visited(Case):
+    def test_only_differences_are_kept(self) -> None:
+        store.set_visited("rp", True)
+        self.assertEqual(store.load_overlay(), {"rp": {"visited": True}})
+        store.set_visited("rp", False)  # what restaurants.js says already
+        self.assertEqual(store.load_overlay(), {})
+
+    def test_live_info_is_left_alone(self) -> None:
+        store.apply_to_overlay("rp", "hours", HOURS, [], TODAY)
+        start = store.load_overlay()
+        store.set_visited("rp", True)
+        self.assertEqual(self.entry(), {**start["rp"], "visited": True})
+        store.set_visited("rp", False)
+        self.assertEqual(store.load_overlay(), start)
+
+    def test_undoing_an_approval_keeps_the_mark(self) -> None:
+        before = store.entry_snapshot("rp", "hours")
+        store.apply_to_overlay("rp", "hours", HOURS, [], TODAY)
+        store.set_visited("rp", True)
+        store.undo_field("rp", "hours", before, HOURS)
+        self.assertEqual(store.load_overlay(), {"rp": {"visited": True}})
+
+    def test_publish_lists_the_change(self) -> None:
+        def git(*args: str):
+            return types.SimpleNamespace(returncode=0, stdout="var duduUpdates = {};\n")
+
+        with mock.patch.object(server, "git", git):
+            self.assertEqual(server.visited_changes(), {})
+            asyncio.run(server.set_visited({"id": "rp", "visited": True}))
+            self.assertEqual(server.visited_changes(), {"川宗 / Red Pepper": True})
+        for bad in ({"id": "nope", "visited": True}, {"id": "rp", "visited": "yes"}):
+            with self.assertRaises(server.HTTPException):
+                asyncio.run(server.set_visited(bad))
+
+
 class BulkApprove(Case):
     def test_only_waiting_google_hours(self) -> None:
         def p(pid: str, field: str, value, **extra) -> dict:

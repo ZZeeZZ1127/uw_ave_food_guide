@@ -147,6 +147,7 @@ def state() -> dict:
             "mapsUrl": ((checks.get(r["id"]) or {}).get("place") or {}).get("url")
             or ((checks.get(r["id"]) or {}).get("quick") or {}).get("mapsUrl"),
             "verifiedAt": (overlay.get(r["id"]) or {}).get("verifiedAt"),
+            "visited": bool((overlay.get(r["id"]) or {}).get("visited", r.get("visited"))),
         }
         for r in store.load_restaurants()
     ]
@@ -280,6 +281,34 @@ async def reject(pid: str) -> dict:
     return store.update_proposal(pid, status="rejected", decidedAt=dt.datetime.now().isoformat(timespec="seconds"))
 
 
+@app.post("/api/visited")
+async def set_visited(body: dict = Body(...)) -> dict:
+    """Mark a restaurant as visited or not. Live with the next Publish."""
+    rid, visited = body.get("id"), body.get("visited")
+    if rid not in store.restaurant_index():
+        raise HTTPException(404, "no such restaurant")
+    if not isinstance(visited, bool):
+        raise HTTPException(400, "visited must be true or false")
+    store.set_visited(rid, visited)
+    return {"id": rid, "visited": visited}
+
+
+def visited_changes() -> dict[str, bool]:
+    """Visited marks that differ from what was last pushed: {restaurant name: visited}."""
+    pushed = git("show", f"@{{u}}:{OVERLAY_REL}")
+    if pushed.returncode != 0:
+        pushed = git("show", f"HEAD:{OVERLAY_REL}")
+    old = store.parse_overlay(pushed.stdout) if pushed.returncode == 0 else {}
+    new = store.load_overlay()
+    out = {}
+    for rid, r in store.restaurant_index().items():
+        listed = bool(r.get("visited"))
+        before, now = (bool(o.get(rid, {}).get("visited", listed)) for o in (old, new))
+        if before != now:
+            out[f"{r['name']} / {r['nameEn']}" if r.get("nameEn") else r["name"]] = now
+    return out
+
+
 def git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=store.SITE_DIR, capture_output=True, text=True, timeout=60)
 
@@ -291,6 +320,7 @@ def publish_status() -> dict:
     proposals = store.load_proposals()
     unpublished = [p for p in proposals if p["status"] == "approved" and not p.get("publishedAt")]
     unpublished += [p for p in proposals if p.get("revertPending")]  # undone after publishing
+    visited = visited_changes()
     ahead = git("rev-list", "--count", "@{u}..HEAD")  # committed but not pushed (e.g. a push failed)
     unpushed = int(ahead.stdout.strip() or 0) if ahead.returncode == 0 else 0
     return {
@@ -298,7 +328,8 @@ def publish_status() -> dict:
         "uncommitted": changed,
         "unpushed": unpushed,
         "otherDirty": dirty,
-        "restaurants": sorted({p["restaurant"] for p in unpublished}),
+        "restaurants": sorted({p["restaurant"] for p in unpublished} | set(visited)),
+        "visited": visited,
         "approvals": len(unpublished),
     }
 
