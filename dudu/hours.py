@@ -111,6 +111,61 @@ def weekly_chinese(descriptions: list[str] | None) -> str | None:
     return "；".join(parts)
 
 
+DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+ZH_GROUP = re.compile(r"^((?:每天|周[一二三四五六日](?:至周[一二三四五六日])?)(?:、周[一二三四五六日](?:至周[一二三四五六日])?)*)\s*(.+)$")
+ZH_RANGE = re.compile(r"^(\d{1,2}):(\d{2})\s*[–—~-]\s*(\d{1,2}):(\d{2})$")
+
+
+def _zh_days(label: str) -> list[int]:
+    if label == "每天":
+        return list(range(7))
+    days: list[int] = []
+    for part in label.split("、"):
+        first, _, last = part.partition("至")
+        a = DAYS_ZH.index(first)
+        b = DAYS_ZH.index(last) if last else a
+        days += [d % 7 for d in range(a, (b if b >= a else b + 7) + 1)]
+    return days
+
+
+def _zh_ranges(text: str) -> list[list[str]] | None:
+    if text == "休息":
+        return []
+    if text.replace(" ", "") == "24小时":
+        return [["00:00", "24:00"]]
+    ranges = []
+    for part in re.split(r"[，,]", text):
+        m = ZH_RANGE.match(part.strip())
+        if not m:
+            return None
+        h1, m1, h2, m2 = map(int, m.groups())
+        if h1 > 23 or m1 > 59 or m2 > 59 or h2 * 60 + m2 > 24 * 60:
+            return None
+        ranges.append([f"{h1:02d}:{m1:02d}", f"{h2:02d}:{m2:02d}"])
+    return ranges
+
+
+def structured(line: str | None) -> dict[str, list[list[str]]] | None:
+    """The guide's Chinese hours line as data the site can compute with ("open now?").
+
+        "周一至周六 11:00–21:30；周日休息" -> {"mon": [["11:00", "21:30"]], ..., "sun": []}
+
+    A closing time earlier than its opening time means the next day (17:00 to 02:00).
+    Returns None unless the line covers each of the 7 days exactly once.
+    """
+    week: dict[str, list[list[str]]] = {}
+    for part in re.split(r"[；;]", (line or "").strip()):
+        m = ZH_GROUP.match(part.strip())
+        ranges = _zh_ranges(m.group(2).strip()) if m else None
+        if m is None or ranges is None:
+            return None
+        for d in _zh_days(m.group(1)):
+            if DAY_KEYS[d] in week:
+                return None
+            week[DAY_KEYS[d]] = ranges
+    return {k: week[k] for k in DAY_KEYS} if len(week) == 7 else None
+
+
 def holidays_this_week(place: dict, today: dt.date) -> list[dict]:
     """Days Google marks as special this week, with that day's actual hours."""
     out = []

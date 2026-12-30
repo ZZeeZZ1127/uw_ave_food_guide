@@ -16,7 +16,8 @@ import bridge
 from bridge import harness
 import hooks
 import store
-from researcher import current_value, parse_reply
+from quick import current_value
+from researcher import parse_reply
 
 VERIFY_PROMPT = """You are Dudu's verifier. A researcher agent proposed updates for one restaurant in a Chinese-language UW student food guide. Your job is to catch mistakes before the owner sees them. Be strict.
 
@@ -28,6 +29,8 @@ For each proposal:
    - "unsupported": no source states it, the source is about another place, or it is outdated.
 3. Time-limited offers: a deal with no end date counts as current only if its source is from the last 30 days or says it is ongoing. Offers tied to an event (餐厅周 / Restaurant Week, a holiday, a grand opening) end when the event ends: if that date has passed, it is "unsupported".
 4. Field meanings: specials = dishes or drinks on the menu; deals = discounts, free items, promotions; events = dated happenings; holidayHours = changed hours on specific dates; reviewSummary = an honest gist of recent reviews (it must not be copied from a review).
+
+5. holidayHours: dates already in "site shows now" were approved earlier and are kept on purpose. Judge only the other dates, and do not remove the earlier ones.
 
 Use at most 6 tool calls in total. Values must keep the exact formats they already have (Simplified Chinese text, dates as YYYY-MM-DD).
 
@@ -95,6 +98,8 @@ def apply_verdict(p: dict, v: dict | None, ctx: dict) -> dict:
         fixed["proposed"] = v.get("fixedValue", p["proposed"])
         if fixed["field"] != p["field"]:  # moved to another field: compare against that field
             fixed["current"] = current_value(ctx["restaurant"], ctx["entry"], fixed["field"])
+        if fixed["field"] == "holidayHours":  # a fix must not drop the dates already on the site
+            fixed["proposed"] = store.with_upcoming(fixed["current"], fixed["proposed"])
         problems = hooks.run_pre_queue(fixed, ctx)
         if problems:  # a fix that breaks the rules is not applied; keep the original, flagged
             record["reason"] += f" (fix not applied: {'; '.join(problems)})"
@@ -135,6 +140,7 @@ async def verify_restaurant(restaurant_id: str) -> dict:
         "listed_dishes": [d["name"] for d in r.get("dishes", [])],
         "restaurant": r,
         "entry": store.load_overlay().get(restaurant_id, {}),
+        "rejected": store.rejected_for(restaurant_id),
     }
     blocked = 0
     for p in proposals:

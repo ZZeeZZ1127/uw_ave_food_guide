@@ -40,6 +40,11 @@ PLACES_FIELDS = ",".join(
         "places.reviews",
     ]
 )
+# The quick check needs no ratings or reviews (Google bills those at a higher rate).
+QUICK_FIELDS = ",".join(
+    f for f in PLACES_FIELDS.split(",")
+    if f not in ("places.rating", "places.userRatingCount", "places.reviews", "places.websiteUri")
+)
 
 
 def _post(url: str, payload: dict, headers: dict) -> dict:
@@ -79,9 +84,11 @@ def distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 # ------------------------------------------------------------------ Google Places
 
 
-def places_raw(query: str, lat: float | None = None, lng: float | None = None) -> dict | None:
-    """One Places (New) Text Search, best match only. Returns the condensed place or None."""
-    payload: dict[str, Any] = {"textQuery": query, "maxResultCount": 1, "languageCode": "en"}
+def places_search(
+    query: str, lat: float | None = None, lng: float | None = None, fields: str = PLACES_FIELDS, limit: int = 5
+) -> list[dict]:
+    """One Places (New) Text Search. Returns up to `limit` condensed places, Google's best guess first."""
+    payload: dict[str, Any] = {"textQuery": query, "maxResultCount": limit, "languageCode": "en"}
     if lat is not None and lng is not None:
         payload["locationBias"] = {
             "circle": {"center": {"latitude": lat, "longitude": lng}, "radius": 2000.0}
@@ -89,12 +96,12 @@ def places_raw(query: str, lat: float | None = None, lng: float | None = None) -
     reply = _post(
         "https://places.googleapis.com/v1/places:searchText",
         payload,
-        {"X-Goog-Api-Key": _key("GOOGLE_PLACES_API_KEY"), "X-Goog-FieldMask": PLACES_FIELDS},
+        {"X-Goog-Api-Key": _key("GOOGLE_PLACES_API_KEY"), "X-Goog-FieldMask": fields},
     )
-    places = reply.get("places") or []
-    if not places:
-        return None
-    p = places[0]
+    return [_condense(p) for p in reply.get("places") or []]
+
+
+def _condense(p: dict) -> dict:
     special = []
     for day in (p.get("currentOpeningHours") or {}).get("specialDays") or []:
         d = day.get("date") or {}
@@ -139,8 +146,8 @@ def places_lookup(query: str) -> str:
         query: Restaurant name plus street address and city, e.g. "Red Pepper 4545 University Way NE Seattle"
     """
     try:
-        place = places_raw(query)
-        return json.dumps(place or {"result": "no match on Google Maps"}, ensure_ascii=False)
+        places = places_search(query, limit=1)
+        return json.dumps(places[0] if places else {"result": "no match on Google Maps"}, ensure_ascii=False)
     except Exception as error:  # the model reads the error and moves on
         return _error(error)
 

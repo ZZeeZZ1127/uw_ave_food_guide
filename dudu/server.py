@@ -25,6 +25,7 @@ from fastapi.staticfiles import StaticFiles
 
 import bridge  # loads .env and the harness
 from bridge import harness
+import quick
 import researcher
 import schema
 import store
@@ -40,7 +41,7 @@ app = FastAPI(title="Dudu")
 # ------------------------------------------------------------------ live run state
 
 CURRENT: contextvars.ContextVar[tuple[str, str] | None] = contextvars.ContextVar("current", default=None)
-RUN: dict[str, Any] = {"active": False, "id": None, "started": None, "ended": None, "items": {}}
+RUN: dict[str, Any] = {"active": False, "id": None, "quick": False, "started": None, "ended": None, "items": {}}
 RUN_HISTORY: list[tuple[float, float]] = []  # (started, ended) of finished runs, for measurements
 FEED: collections.deque = collections.deque(maxlen=300)
 _feed_seq = 0
@@ -97,17 +98,38 @@ async def check_one(r: dict, run_id: str, gate: asyncio.Semaphore) -> None:
             feed(r["id"], "error", item["error"][:120])
 
 
-async def run_checks(ids: list[str], concurrency: int) -> None:
+async def quick_check_one(r: dict, run_id: str, gate: asyncio.Semaphore) -> None:
+    item = RUN["items"][r["id"]]
+    async with gate:
+        item["state"] = "checking"
+        try:
+            result = await quick.quick_one(r, run_id)
+        except Exception as error:
+            result = {"error": f"{type(error).__name__}: {error}"}
+        if result["error"]:
+            item.update(state="error", error=result["error"])
+            feed(r["id"], "error", result["error"][:120])
+            return
+        item.update(state="done", pending=result["proposals"], blocked=result["blocked"])
+        if result["mismatch"]:
+            feed(r["id"], "hook", result["mismatch"][:160])
+        else:
+            feed(r["id"], "done", f"{item['pending']} to review, {item['blocked']} blocked")
+
+
+async def run_checks(ids: list[str], concurrency: int, quick_only: bool = False) -> None:
     index = store.restaurant_index()
     run_id = time.strftime("%Y%m%d-%H%M%S")
-    RUN.update(active=True, id=run_id, started=time.time(), ended=None,
+    RUN.update(active=True, id=run_id, quick=quick_only, started=time.time(), ended=None,
                items={i: {"name": index[i]["name"], "state": "queued"} for i in ids})
     gate = asyncio.Semaphore(concurrency)
     try:
-        await asyncio.gather(*(check_one(index[i], run_id, gate) for i in ids))
+        check = quick_check_one if quick_only else check_one
+        await asyncio.gather(*(check(index[i], run_id, gate) for i in ids))
     finally:
         RUN.update(active=False, ended=time.time())
-        RUN_HISTORY.append((RUN["started"], RUN["ended"]))
+        if not quick_only:  # measurements time the agents
+            RUN_HISTORY.append((RUN["started"], RUN["ended"]))
 
 
 # ------------------------------------------------------------------ API
@@ -122,7 +144,8 @@ def state() -> dict:
             "id": r["id"], "name": r["name"], "nameEn": r.get("nameEn"), "region": r["region"],
             "category": r["category"], "address": r.get("address"),
             "check": {k: v for k, v in (checks.get(r["id"]) or {}).items() if k != "place"} or None,
-            "mapsUrl": ((checks.get(r["id"]) or {}).get("place") or {}).get("url"),
+            "mapsUrl": ((checks.get(r["id"]) or {}).get("place") or {}).get("url")
+            or ((checks.get(r["id"]) or {}).get("quick") or {}).get("mapsUrl"),
             "verifiedAt": (overlay.get(r["id"]) or {}).get("verifiedAt"),
         }
         for r in store.load_restaurants()
@@ -148,8 +171,10 @@ async def start_research(body: dict = Body(...)) -> dict:
     ids = [i for i in body.get("ids", []) if i in store.restaurant_index()]
     if not ids:
         raise HTTPException(400, "no known restaurant ids")
-    concurrency = max(1, min(int(body.get("concurrency", 3)), 6))
-    asyncio.get_running_loop().create_task(run_checks(ids, concurrency))
+    quick_only = bool(body.get("quick"))
+    concurrency = max(1, min(int(body.get("concurrency", 5 if quick_only else 3)), 6))
+    RUN["active"] = True  # before the task starts, so a double click cannot start two runs
+    asyncio.get_running_loop().create_task(run_checks(ids, concurrency, quick_only))
     return {"started": len(ids)}
 
 
@@ -167,20 +192,42 @@ async def approve(pid: str, body: dict = Body(default={})) -> dict:
     p = _find(pid)
     if p["status"] in ("approved", "rejected"):
         raise HTTPException(409, f"already {p['status']}")
-    value = body["value"] if "value" in body else p["proposed"]
+    return _approve(p, body["value"] if "value" in body else p["proposed"])
+
+
+def _approve(p: dict, value: Any) -> dict:
     problems = schema.validate_field(p["field"], value)
     if problems:
         raise HTTPException(400, "; ".join(problems))
     current = store.load_overlay().get(p["restaurantId"], {}).get(p["field"])
     final = store.merged_value(p["field"], current, value)
     before = store.entry_snapshot(p["restaurantId"], p["field"])  # kept for Undo
-    store.apply_to_overlay(p["restaurantId"], p["field"], final, p.get("sources") or [])
+    store.apply_to_overlay(p["restaurantId"], p["field"], final, p.get("sources") or [], p.get("createdAt"))
     return store.update_proposal(
-        pid, status="approved", decidedAt=dt.datetime.now().isoformat(timespec="seconds"),
-        approvedValue=value, edited="value" in body and value != p["proposed"],
+        p["id"], status="approved", decidedAt=dt.datetime.now().isoformat(timespec="seconds"),
+        approvedValue=value, edited=value != p["proposed"],
         overrodeBlock=p["status"] == "blocked",  # the owner approved something Dudu had blocked
         before=before, appliedValue=final,
     )
+
+
+def can_bulk_approve(p: dict) -> bool:
+    """Only weekly hours taken straight from Google. Addresses, holidays, closures and
+    anything an agent wrote or a rule blocked are always reviewed one by one."""
+    return p["status"] == "pending" and p["field"] == "hours" and p.get("origin") == "places"
+
+
+@app.post("/api/approve-hours")
+async def approve_hours(body: dict = Body(...)) -> dict:
+    """Approve the listed Google hours in one go. The page sends the ids it is showing, so
+    nothing that arrived since then is approved unseen; ids that do not qualify are skipped."""
+    ids = set(body.get("ids") or [])
+    approved = 0
+    for p in store.load_proposals():
+        if p["id"] in ids and can_bulk_approve(p) and not schema.validate_field("hours", p["proposed"]):
+            _approve(p, p["proposed"])
+            approved += 1
+    return {"approved": approved, "skipped": len(ids) - approved}
 
 
 @app.post("/api/proposals/{pid}/undo")
@@ -202,19 +249,16 @@ async def undo(pid: str) -> dict:
         }
         applied = p.get("appliedValue", p.get("approvedValue"))
         # Also take back what this approval added around the field: its source links (unless
-        # another approval of this restaurant still cites them) and today's "verified" date
-        # (unless a later approval set it). Old approvals without a snapshot keep both.
+        # another approval of this restaurant still cites them) and its check date.
         others = [q for q in store.load_proposals()
                   if q["restaurantId"] == p["restaurantId"] and q["id"] != pid and q["status"] == "approved"]
-        remove, verified = [], store.KEEP
+        remove = []
         if "sources" in before:
             cited = {s.get("url") for q in others for s in q.get("sources") or []}
             remove = [s.get("url") for s in p.get("sources") or []
                       if s.get("url") not in before["sources"] and s.get("url") not in cited]
-            if not any((q.get("decidedAt") or "") >= (p.get("decidedAt") or "") for q in others):
-                verified = before.get("verifiedAt")
         try:
-            changed = store.undo_field(p["restaurantId"], p["field"], before, applied, remove, verified)
+            changed = store.undo_field(p["restaurantId"], p["field"], before, applied, remove)
         except ValueError as error:
             raise HTTPException(409, str(error))
         # Only a change that was live and that this undo actually reverted needs a Publish.
@@ -269,7 +313,9 @@ async def publish() -> dict:
     names = status["restaurants"]
     steps = []
     if status["uncommitted"]:
-        message = f"Dudu: update live info for {len(names)} restaurant(s)\n\n" + "\n".join(f"- {n}" for n in names)
+        message = "Dudu: refresh check dates"  # a check confirmed what the site already shows
+        if names:
+            message = f"Dudu: update live info for {len(names)} restaurant(s)\n\n" + "\n".join(f"- {n}" for n in names)
         for args in (("add", "--", OVERLAY_REL), ("commit", "-m", message, "--", OVERLAY_REL)):
             steps.append(await asyncio.to_thread(git, *args))
             if steps[-1].returncode != 0:
@@ -327,7 +373,7 @@ def measure_stop() -> dict:
         raise HTTPException(409, "not timing")
     start, end = MEASURE["startedAt"], time.time()
     MEASURE.update(active=False, startedAt=None)
-    runs = RUN_HISTORY + ([(RUN["started"], end)] if RUN["active"] else [])
+    runs = RUN_HISTORY + ([(RUN["started"], end)] if RUN["active"] and not RUN["quick"] else [])
     agent = sum(_overlap(start, end, a, b) for a, b in runs)
     index = store.restaurant_index()
     checked = [rid for rid, c in store.load_checks().items() if start <= (_ts(c.get("checkedAt")) or 0) <= end]

@@ -1,5 +1,6 @@
 """Dudu from the command line.
 
+    .venv/bin/python cli.py quick                             # quick check of everything (Google data only)
     .venv/bin/python cli.py research --ids 川宗,西安味道     # check two restaurants
     .venv/bin/python cli.py research --region ave --limit 5   # first 5 Ave restaurants
     .venv/bin/python cli.py research --all                    # everything (86)
@@ -34,6 +35,25 @@ def pick(args: argparse.Namespace) -> list[dict]:
     if not args.all and args.limit:
         rs = rs[: args.limit]
     return rs
+
+
+def cmd_quick(args: argparse.Namespace) -> None:
+    from dotenv import load_dotenv
+
+    load_dotenv(store.DUDU_DIR / ".env")  # not through bridge.py: this needs no course gateway
+    import quick
+
+    args.all = not args.limit
+    chosen = pick(args)
+    print(f"[dudu] quick check of {len(chosen)} restaurant(s) against Google Maps")
+    started = time.time()
+    results = asyncio.run(quick.quick_check(chosen, args.concurrency))
+    for r in results:
+        if r["error"] or r["mismatch"]:
+            print(f"[dudu] {r['name']}: {r['error'] or r['mismatch']}")
+    print(f"[dudu] done in {time.time() - started:.0f}s: {sum(r['proposals'] for r in results)} to review, "
+          f"{sum(r['blocked'] for r in results)} blocked, {sum(bool(r['mismatch']) for r in results)} not matched, "
+          f"{sum(bool(r['error']) for r in results)} with errors")
 
 
 def cmd_research(args: argparse.Namespace) -> None:
@@ -133,6 +153,13 @@ def main() -> None:
     research.add_argument("--concurrency", type=int, default=3)
     research.add_argument("--no-verify", action="store_true", help="skip the verifier agent")
     research.set_defaults(func=cmd_research)
+
+    quick = sub.add_parser("quick", help="status, hours, holidays and map pin from Google only (no agent)")
+    quick.add_argument("--ids", help="comma-separated restaurant ids (default: all)")
+    quick.add_argument("--region", choices=["ave", "bellevue"])
+    quick.add_argument("--limit", type=int, default=0)
+    quick.add_argument("--concurrency", type=int, default=5)
+    quick.set_defaults(func=cmd_quick)
 
     verify = sub.add_parser("verify", help="run the verifier on unverified proposals")
     verify.add_argument("--ids", help="comma-separated restaurant ids (default: all)")

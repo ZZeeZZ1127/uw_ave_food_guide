@@ -11,12 +11,16 @@ To add a hook: write a function (proposal, ctx) -> list[str] and add it to PRE_Q
 from __future__ import annotations
 
 import datetime as dt
+import difflib
 import re
 from typing import Any, Callable
 
 import schema
+import store
+from tools import distance_m
 
 HOLIDAY_WINDOW_DAYS = 60
+NO_CHANGE = "same as what the site already shows"
 
 
 URL_IN_TEXT = re.compile(r"https?://[^\s\"'<>\\]+")
@@ -82,7 +86,56 @@ def check_not_already_listed(p: dict, ctx: dict) -> list[str]:
 
 def check_changes_something(p: dict, ctx: dict) -> list[str]:
     """A proposal equal to what the site already shows changes nothing."""
-    return ["same as what the site already shows"] if p["proposed"] == p["current"] else []
+    current = p["current"]
+    if p["field"] == "holidayHours":  # the site hides past dates by itself
+        current = store.upcoming(current)
+    return [NO_CHANGE] if p["proposed"] == current else []
+
+
+def check_right_place(p: dict, ctx: dict) -> list[str]:
+    """Google's data counts only if the place it returned is this restaurant (match.py)."""
+    if p.get("origin") == "places" and ctx.get("mismatch"):
+        return [ctx["mismatch"]]
+    return []
+
+
+def _squash(text: Any) -> str:
+    return re.sub(r"[\W_]+", "", str(text or "")).lower()
+
+
+def _same_wording(a: str, b: str) -> bool:
+    """Nearly the same sentence. Different numbers always count as different."""
+    if re.findall(r"\d+", a) != re.findall(r"\d+", b):
+        return False
+    return difflib.SequenceMatcher(None, _squash(a), _squash(b)).ratio() >= 0.85
+
+
+def _list_items(field: str, value: Any) -> set[tuple[str, str]]:
+    date_key = {"holidayHours": "date", "events": "date", "deals": "until"}.get(field, "")
+    return {
+        (_squash(i.get("text")), i.get(date_key) or "") if isinstance(i, dict) else (_squash(i), "")
+        for i in value or []
+    }
+
+
+def _already_rejected(field: str, proposed: Any, current: Any, rejected: Any) -> bool:
+    if field == "location" and isinstance(proposed, dict) and isinstance(rejected, dict):
+        same_text = _squash(proposed.get("address")) == _squash(rejected.get("address"))
+        return same_text and distance_m(proposed["lat"], proposed["lng"], rejected["lat"], rejected["lng"]) <= 20
+    if field == "reviewSummary" and isinstance(proposed, str) and isinstance(rejected, str):
+        return _same_wording(proposed, rejected)
+    if isinstance(proposed, list) and isinstance(rejected, list):
+        new = _list_items(field, proposed) - _list_items(field, current)
+        return bool(new) and new <= _list_items(field, rejected)  # nothing beyond what was turned down
+    return proposed == rejected
+
+
+def check_not_rejected(p: dict, ctx: dict) -> list[str]:
+    """The owner already said no to this. It stays visible under "blocked", with the date."""
+    for old in ctx.get("rejected") or []:
+        if old["field"] == p["field"] and _already_rejected(p["field"], p["proposed"], p["current"], old["proposed"]):
+            return [f"you rejected this on {(old.get('decidedAt') or old.get('createdAt') or '')[:10]}"]
+    return []
 
 
 PRE_QUEUE: list[Callable[[dict, dict], list[str]]] = [
@@ -91,6 +144,8 @@ PRE_QUEUE: list[Callable[[dict, dict], list[str]]] = [
     check_dates,
     check_not_already_listed,
     check_changes_something,
+    check_right_place,
+    check_not_rejected,
 ]
 
 

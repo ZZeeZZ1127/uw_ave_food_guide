@@ -1,37 +1,25 @@
 """Dudu's researcher agents: one per restaurant, run in parallel.
 
 Each researcher is the CSE 490 harness's agent loop (harness.answer) with Dudu's system
-prompt and Dudu's MCP research server. Status and location are checked in plain code
-from Google Places (exact numbers need no model); everything else comes from the agent.
+prompt and Dudu's MCP research server. Status, hours and location are checked in plain
+code from Google Places (quick.py); everything else comes from the agent.
 """
 
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import json
 import re
 import time
-import uuid
 from contextlib import AsyncExitStack
-from typing import Any
-
-import datetime as dt
 
 import bridge
 from bridge import harness
 import hooks
-import hours
 import schema
 import store
-from tools import distance_m, places_raw
-
-MOVED_METRES = 40  # a marker further than this from Google's pin gets a location proposal
-
-STATUS_FROM_PLACES = {
-    "OPERATIONAL": "open",
-    "CLOSED_TEMPORARILY": "temporarily_closed",
-    "CLOSED_PERMANENTLY": "permanently_closed",
-}
+from quick import confirmed_by_google, look_up, make_proposal, places_findings
 
 CITY = {"ave": "Seattle", "bellevue": "Bellevue"}
 
@@ -81,20 +69,6 @@ def shown_now(r: dict, entry: dict) -> dict:
     return {k: v for k, v in shown.items() if v not in (None, [], "")} or {"(nothing yet)": None}
 
 
-def current_value(r: dict, entry: dict, field: str) -> Any:
-    if field == "location":
-        loc = entry.get("location") or {}
-        return {
-            "address": loc.get("address", r.get("address")),
-            "dataAddr": loc.get("dataAddr", r.get("dataAddr")),
-            "lat": loc.get("lat", r.get("lat")),
-            "lng": loc.get("lng", r.get("lng")),
-        }
-    if field == "status":
-        return entry.get("status", "open")
-    return entry.get(field)
-
-
 def build_task(r: dict, entry: dict, place: dict | None) -> str:
     dishes = "、".join(d["name"] for d in r.get("dishes", [])) or "(none listed)"
     lines = [
@@ -113,79 +87,6 @@ def build_task(r: dict, entry: dict, place: dict | None) -> str:
         json.dumps(place, ensure_ascii=False, indent=1) if place else "(no Google Maps match)",
     ]
     return "\n".join(lines)
-
-
-# ------------------------------------------------------------------ code-only checks
-
-
-def short_address(formatted: str) -> str:
-    return formatted.split(",")[0].strip()
-
-
-def places_findings(r: dict, entry: dict, place: dict | None) -> list[dict]:
-    """Status and location straight from Google Places: no model involved."""
-    if not place:
-        return []
-    found = []
-    source = [{"label": "Google Maps", "url": place.get("url") or ""}]
-    status = STATUS_FROM_PLACES.get(place.get("businessStatus") or "")
-    if status and status != current_value(r, entry, "status"):
-        found.append(
-            {
-                "field": "status",
-                "value": status,
-                "sources": source,
-                "evidence": f"Google Maps businessStatus = {place.get('businessStatus')}",
-                "confidence": 0.85,
-                "origin": "places",
-            }
-        )
-    weekly = hours.weekly_chinese(place.get("regularHours"))
-    if weekly and weekly != current_value(r, entry, "hours"):
-        found.append(
-            {
-                "field": "hours",
-                "value": weekly,
-                "sources": source,
-                "evidence": " | ".join(place.get("regularHours") or []),
-                "confidence": 0.9,
-                "origin": "places",
-            }
-        )
-    today = dt.date.fromisoformat(store.today())
-    special = hours.holidays_this_week(place, today)
-    if special:
-        found.append(
-            {
-                "field": "holidayHours",
-                "value": special,
-                "sources": source,
-                "evidence": "Google Maps lists special hours this week: " + " | ".join(place.get("thisWeekHours") or []),
-                "confidence": 0.85,
-                "origin": "places",
-            }
-        )
-    cur = current_value(r, entry, "location")
-    if place.get("lat") is not None and isinstance(cur.get("lat"), (int, float)):
-        metres = distance_m(cur["lat"], cur["lng"], place["lat"], place["lng"])
-        if metres > MOVED_METRES:
-            formatted = (place.get("address") or "").replace(", USA", "")
-            found.append(
-                {
-                    "field": "location",
-                    "value": {
-                        "address": short_address(formatted) or cur["address"],
-                        "dataAddr": f"{r.get('nameEn') or r['name']}, {formatted}" if formatted else cur["dataAddr"],
-                        "lat": round(place["lat"], 6),
-                        "lng": round(place["lng"], 6),
-                    },
-                    "sources": source,
-                    "evidence": f"The map pin is {metres:.0f} m from Google's location ({place.get('address')})",
-                    "confidence": 0.9 if metres < 500 else 0.6,
-                    "origin": "places",
-                }
-            )
-    return found
 
 
 # ------------------------------------------------------------------ the agent
@@ -255,58 +156,31 @@ def merge_findings(findings: list[dict]) -> list[dict]:
     return list(by_field.values())
 
 
-def _unique_sources(sources: list[dict]) -> list[dict]:
-    seen, out = set(), []
-    for s in sources or []:
-        if isinstance(s, dict) and s.get("url") and s["url"] not in seen:
-            seen.add(s["url"])
-            out.append({"label": s.get("label") or "", "url": s["url"]})
-    return out
-
-
-def to_proposal(r: dict, entry: dict, finding: dict, run_id: str) -> dict:
-    return {
-        "id": uuid.uuid4().hex[:10],
-        "run": run_id,
-        "restaurantId": r["id"],
-        "restaurant": r["name"] + (f" / {r['nameEn']}" if r.get("nameEn") else ""),
-        "region": r["region"],
-        "field": finding["field"],
-        "current": current_value(r, entry, finding["field"]),
-        "proposed": finding.get("value"),
-        "sources": _unique_sources(finding.get("sources") or []),
-        "evidence": (finding.get("evidence") or "")[:300],
-        "confidence": float(finding.get("confidence") or 0),
-        "origin": finding.get("origin", "researcher"),
-        "status": "unverified",
-        "problems": [],
-        "createdAt": store.today(),
-    }
-
-
 async def research_one(r: dict, run_id: str) -> dict:
     """Check one restaurant. Store its proposals. Return a short summary."""
     started = time.time()
     entry = store.load_overlay().get(r["id"], {})
+    place, mismatch, places_error = None, None, None
     try:
-        place = await asyncio.to_thread(
-            places_raw, r.get("dataAddr") or f"{r.get('nameEn') or r['name']} {r['address']}", r.get("lat"), r.get("lng")
-        )
+        place, mismatch = await asyncio.to_thread(look_up, r, entry)
     except Exception as error:  # carry on without Places; the agent can still search
-        place, places_error = None, str(error)
-    else:
-        places_error = None
+        places_error = str(error)
 
-    findings = places_findings(r, entry, place)
-    summary, searched, error, corpus = "", [], places_error, ""
+    # Another restaurant's data must not reach the agents: its findings are only kept as
+    # blocked proposals, so the dashboard can show what Google returned.
+    trusted = place if not mismatch else None
+    from_google = places_findings(r, entry, place)
+    findings = from_google if trusted else []
+    summary, searched, error, corpus, agent_ok = "", [], places_error, "", False
     try:
-        text, corpus = await run_agent(build_task(r, entry, place))
+        text, corpus = await run_agent(build_task(r, entry, trusted))
         reply = parse_reply(text)
         summary, searched = reply.get("summary", ""), reply.get("searched", [])
         for f in reply.get("findings") or []:
-            if f.get("field") in ("status", "location") or (f.get("field") == "hours" and place):
+            if f.get("field") in ("status", "location") or (f.get("field") == "hours" and trusted):
                 continue  # those come from code only
             findings.append(f)
+        agent_ok = True
     except Exception as error_:  # a broken reply loses this restaurant's agent findings only
         error = f"{type(error_).__name__}: {error_}"
 
@@ -314,8 +188,11 @@ async def research_one(r: dict, run_id: str) -> dict:
         "corpus": corpus,
         "today": dt.date.fromisoformat(store.today()),
         "listed_dishes": [d["name"] for d in r.get("dishes", [])],
+        "rejected": store.rejected_for(r["id"]),
     }
     proposals = []
+    if mismatch:
+        proposals += [make_proposal(r, entry, f, run_id, {**ctx, "mismatch": mismatch}) for f in from_google]
     listed = {d.strip() for d in ctx["listed_dishes"]}
     for f in merge_findings(findings):
         if f.get("field") == "specials" and isinstance(f.get("value"), list):
@@ -325,22 +202,24 @@ async def research_one(r: dict, run_id: str) -> dict:
         if f.get("origin") == "mixed":
             f["origin"] = "researcher"  # the agent's part must pass the source hook
             f["sources"] = [s for s in f["sources"] if s.get("url")]
-        p = to_proposal(r, entry, f, run_id)
-        p["problems"] = hooks.run_pre_queue(p, ctx)
+        proposals.append(make_proposal(r, entry, f, run_id, ctx))
+    for p in proposals:
         if p["problems"]:
-            p["status"] = "blocked"
             harness.append_trace("dudu_hook_blocked", restaurant=r["id"], field=p["field"], problems=p["problems"])
-        elif p["origin"] == "places":
-            p["status"] = "pending"  # straight from Google's data: no verifier needed
-            p["verifier"] = {"verdict": "supported", "reason": "Taken directly from Google Maps data", "model": "code"}
-        proposals.append(p)
     store.replace_open_proposals(r["id"], proposals)
+
+    confirmed = confirmed_by_google(r, entry, trusted) if trusted else []
+    if agent_ok:  # the agent saw what the site shows and reported nothing different
+        changed = {p["field"] for p in proposals if p["problems"] != [hooks.NO_CHANGE]}
+        confirmed += [f for f in schema.FIELDS if f not in store.PLACES_FIELDS and f not in changed]
+    store.mark_checked(r["id"], confirmed)
+
     seconds = round(time.time() - started, 1)
     store.record_check(
         r["id"], run=run_id, seconds=seconds,
         proposals=sum(p["status"] != "blocked" for p in proposals),
         blocked=sum(p["status"] == "blocked" for p in proposals),
-        summary=summary, searched=searched, error=error, place=place,
+        summary=summary, searched=searched, error=error, place=trusted, mismatch=mismatch,
     )
     return {
         "id": r["id"], "name": r["name"], "seconds": seconds, "error": error,

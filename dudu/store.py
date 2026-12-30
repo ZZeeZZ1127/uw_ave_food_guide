@@ -17,6 +17,8 @@ from typing import Any
 
 import json5
 
+import hours
+
 DUDU_DIR = Path(__file__).resolve().parent
 SITE_DIR = DUDU_DIR.parent
 RESTAURANTS_JS = SITE_DIR / "js" / "restaurants.js"
@@ -65,19 +67,61 @@ def load_overlay() -> dict[str, dict[str, Any]]:
 
 
 def save_overlay(overlay: dict[str, dict[str, Any]]) -> None:
+    for entry in overlay.values():
+        # Always derived from the line people read, so the two can never disagree. An
+        # owner's edit that cannot be read as a full week simply has no structured copy.
+        weekly = hours.structured(entry.get("hours"))
+        if weekly:
+            entry["hoursWeekly"] = weekly
+        else:
+            entry.pop("hoursWeekly", None)
     body = json.dumps(overlay, ensure_ascii=False, indent=2, sort_keys=True)
     atomic_write(OVERLAY_JS, OVERLAY_HEADER + "var duduUpdates = " + body + ";\n")
 
 
-def apply_to_overlay(restaurant_id: str, field: str, value: Any, sources: list[dict]) -> None:
-    """Write one approved field into the overlay and stamp it as verified today."""
+CONTENT_FIELDS = ("status", "hours", "holidayHours", "specials", "deals", "events", "reviewSummary", "location")
+
+
+# When each field was last checked against its source is kept per field in
+# entry["checkedOn"]. The site shows one date, "verifiedAt": the oldest of them, so it
+# never claims that a review summary is as fresh as this morning's opening hours.
+
+
+def _field_dates(entry: dict[str, Any]) -> dict[str, str]:
+    """entry["checkedOn"], filled in from verifiedAt for entries written before it existed."""
+    dates = entry.setdefault("checkedOn", {})
+    for f in CONTENT_FIELDS:
+        if f in entry and f not in dates and entry.get("verifiedAt"):
+            dates[f] = entry["verifiedAt"]
+    return dates
+
+
+def _restamp(entry: dict[str, Any], fallback: str | None = None) -> None:
+    dates = {f: d for f, d in entry.get("checkedOn", {}).items() if f in entry}
+    entry["checkedOn"] = dates
+    if dates:
+        entry["verifiedAt"] = min(dates.values())
+    elif fallback:
+        entry["verifiedAt"] = fallback
+    if not dates:
+        entry.pop("checkedOn")
+
+
+def apply_to_overlay(
+    restaurant_id: str, field: str, value: Any, sources: list[dict], checked_on: str | None = None
+) -> None:
+    """Write one approved field into the overlay, dated by the day Dudu checked it
+    (checked_on), not by the day it was approved."""
+    checked_on = checked_on or today()
     overlay = load_overlay()
     entry = overlay.setdefault(restaurant_id, {})
+    dates = _field_dates(entry)
     if value is None or value == [] or value == "":
         entry.pop(field, None)
     else:
         entry[field] = value
-    entry["verifiedAt"] = today()
+        dates[field] = checked_on
+    _restamp(entry, checked_on)
     known = {s.get("url") for s in entry.get("sources", [])}
     entry["sources"] = entry.get("sources", []) + [
         s for s in sources if s.get("url") and s.get("url") not in known
@@ -85,7 +129,24 @@ def apply_to_overlay(restaurant_id: str, field: str, value: Any, sources: list[d
     save_overlay(overlay)
 
 
-CONTENT_FIELDS = ("status", "hours", "holidayHours", "specials", "deals", "events", "reviewSummary", "location")
+def mark_checked(restaurant_id: str, fields: list[str]) -> bool:
+    """A check found these fields still right: move their dates to today.
+
+    Only dates change, only for fields the site already shows, and like everything else
+    they go live with the next Publish. Returns True if anything changed.
+    """
+    overlay = load_overlay()
+    entry = overlay.get(restaurant_id)
+    fields = [f for f in fields if entry and f in entry]
+    if not fields:
+        return False
+    dates = _field_dates(entry)
+    if all(dates.get(f) == today() for f in fields):
+        return False
+    dates.update({f: today() for f in fields})
+    _restamp(entry)
+    save_overlay(overlay)
+    return True
 
 
 def entry_snapshot(restaurant_id: str, field: str) -> dict[str, Any]:
@@ -96,11 +157,9 @@ def entry_snapshot(restaurant_id: str, field: str) -> dict[str, Any]:
         "fieldExisted": entry is not None and field in entry,
         "value": (entry or {}).get(field),
         "verifiedAt": (entry or {}).get("verifiedAt"),
+        "checkedOn": _field_dates(entry).get(field) if entry else None,
         "sources": [s.get("url") for s in (entry or {}).get("sources", [])],
     }
-
-
-KEEP = object()  # undo_field: leave verifiedAt as it is
 
 
 def undo_field(
@@ -109,9 +168,8 @@ def undo_field(
     before: dict[str, Any],
     applied: Any,
     remove_sources: list[str] | None = None,
-    verified_at: Any = KEEP,
 ) -> bool:
-    """Put one field back as it was before an approval.
+    """Put one field (and its date) back as it was before an approval.
 
     Refuses (ValueError) if the field changed after that approval, so undoing an old
     approval can never wipe out a newer one. Returns True if the overlay file changed.
@@ -125,19 +183,20 @@ def undo_field(
         if now == previous:
             return False  # the field is already back as it was (e.g. edited by hand): nothing to restore
         raise ValueError("this field changed after that approval; undo the later change first")
+    if entry is not None:
+        _field_dates(entry)
     if before.get("fieldExisted"):
-        overlay.setdefault(restaurant_id, {})[field] = before.get("value")
+        entry = overlay.setdefault(restaurant_id, {})
+        entry[field] = before.get("value")
+        date = before.get("checkedOn") or before.get("verifiedAt")  # older snapshots have only the latter
+        if date:
+            _field_dates(entry)[field] = date
     elif entry is not None:
         entry.pop(field, None)
-    entry = overlay.get(restaurant_id)
     if entry is not None:
         if remove_sources:
             entry["sources"] = [s for s in entry.get("sources", []) if s.get("url") not in remove_sources]
-        if verified_at is not KEEP:
-            if verified_at:
-                entry["verifiedAt"] = verified_at
-            else:
-                entry.pop("verifiedAt", None)
+        _restamp(entry, before.get("verifiedAt"))
         if not before.get("entryExisted", True) and not any(k in entry for k in CONTENT_FIELDS):
             overlay.pop(restaurant_id, None)  # the approval created this entry: remove it again
     before_text = OVERLAY_JS.read_text(encoding="utf-8") if OVERLAY_JS.exists() else ""
@@ -168,11 +227,24 @@ def merged_value(field: str, current: Any, new: Any) -> Any:
     return items
 
 
-def mark_verified(restaurant_id: str) -> None:
-    """Dudu checked this restaurant and found nothing to change: still bump the date."""
-    overlay = load_overlay()
-    overlay.setdefault(restaurant_id, {})["verifiedAt"] = today()
-    save_overlay(overlay)
+def _dated(items: Any) -> bool:
+    return isinstance(items, list) and all(isinstance(h, dict) and isinstance(h.get("date"), str) for h in items)
+
+
+def upcoming(holidays: Any) -> list[dict]:
+    """The holiday dates that have not passed yet, in order."""
+    if not _dated(holidays):
+        return []
+    return sorted((h for h in holidays if h["date"] >= today()), key=lambda h: h["date"])
+
+
+def with_upcoming(current: Any, new: Any) -> Any:
+    """New holiday dates added to the still-valid ones on the site (a new one wins on the same date)."""
+    if not new or not _dated(new):
+        return new  # nothing to add, or badly formed: the schema hook deals with it
+    by_date = {h["date"]: h for h in upcoming(current)}
+    by_date.update({h["date"]: h for h in new})
+    return sorted(by_date.values(), key=lambda h: h["date"])
 
 
 # ------------------------------------------------------------------ proposals
@@ -205,6 +277,36 @@ def replace_open_proposals(restaurant_id: str, new: list[dict[str, Any]]) -> Non
     save_proposals(kept + new)
 
 
+PLACES_FIELDS = ("status", "hours", "location")
+
+
+def replace_open_places_proposals(restaurant_id: str, new: list[dict[str, Any]]) -> None:
+    """Like replace_open_proposals, but for a quick check: what the agents proposed
+    (deals, events, reviews ...) still waits for the owner."""
+
+    def superseded(p: dict[str, Any]) -> bool:
+        return (
+            p["restaurantId"] == restaurant_id
+            and p["status"] in OPEN_STATUSES
+            and (p["field"] in PLACES_FIELDS or p.get("origin") == "places")
+        )
+
+    save_proposals([p for p in load_proposals() if not superseded(p)] + new)
+
+
+def has_open_agent_holidays(restaurant_id: str) -> bool:
+    return any(
+        p["restaurantId"] == restaurant_id and p["field"] == "holidayHours"
+        and p["status"] in ("unverified", "pending") and p.get("origin") != "places"
+        for p in load_proposals()
+    )
+
+
+def rejected_for(restaurant_id: str) -> list[dict[str, Any]]:
+    """What the owner turned down for this restaurant (an undone rejection no longer counts)."""
+    return [p for p in load_proposals() if p["restaurantId"] == restaurant_id and p["status"] == "rejected"]
+
+
 def update_proposal(proposal_id: str, **changes: Any) -> dict[str, Any]:
     proposals = load_proposals()
     for p in proposals:
@@ -230,6 +332,16 @@ def record_check(restaurant_id: str, **fields: Any) -> None:
     """Remember when Dudu last checked a restaurant and what it saw."""
     checks = load_checks()
     checks[restaurant_id] = {"checkedAt": dt.datetime.now().isoformat(timespec="seconds"), **fields}
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    atomic_write(CHECKS_JSON, json.dumps(checks, ensure_ascii=False, indent=2) + "\n")
+
+
+def record_quick_check(restaurant_id: str, **fields: Any) -> None:
+    """Quick checks are kept next to the last full check, never instead of it."""
+    checks = load_checks()
+    checks.setdefault(restaurant_id, {})["quick"] = {
+        "checkedAt": dt.datetime.now().isoformat(timespec="seconds"), **fields
+    }
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     atomic_write(CHECKS_JSON, json.dumps(checks, ensure_ascii=False, indent=2) + "\n")
 

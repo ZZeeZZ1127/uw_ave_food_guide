@@ -65,7 +65,7 @@
   .run-head .dim { font-weight: 400; color: var(--dim); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .chip { padding: 3px 10px; border-radius: 99px; font-size: 12.5px; border: 1px solid var(--line); background: var(--bg); }
-  .chip.researching { background: var(--blue-soft); border-color: #c9daf1; color: var(--blue); }
+  .chip.researching, .chip.checking { background: var(--blue-soft); border-color: #c9daf1; color: var(--blue); }
   .chip.verifying { background: var(--amber-soft); border-color: #f3d9b0; color: var(--amber); }
   .chip.done { background: var(--green-soft); border-color: #c4e3d1; color: var(--green); }
   .chip.error { background: var(--red-soft); border-color: #f1c4c4; color: var(--red); }
@@ -115,6 +115,7 @@
   .why p { margin: 6px 0 0 2px; line-height: 1.5; }
   .problems { margin-top: 8px; color: var(--red); font-size: 13px; }
   .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .bulk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
   .actions .spacer { flex: 1; }
   textarea { width: 100%; min-height: 84px; font: inherit; padding: 9px 11px; border: 1px solid #cdbfb3; border-radius: 9px; margin-top: 10px; }
   .hint { font-size: 12px; color: var(--dim); margin-top: 4px; }
@@ -185,6 +186,7 @@
     </div>
     <div class="list" id="list"></div>
     <div class="side-foot">
+      <button id="quickBtn" disabled></button>
       <button class="primary" id="checkBtn" disabled></button>
     </div>
   </aside>
@@ -223,6 +225,10 @@ const I18N = {
     selNone: "Clear",
     statPending: "To review", statBlocked: "Blocked", statApproved: "Approved today",
     tabReview: "To review", tabBlocked: "Blocked", tabHistory: "Done",
+    quickAll: "⚡ Quick check all", quickN: "⚡ Quick check {n}", quickHint: "Status, hours, this week's holidays and map pin from Google. No agents, takes seconds.",
+    quickAgo: "⚡ {ago}", st_checking: "checking",
+    bulkHours: "✓ Approve all Google hours ({n})", bulkHint: "Ave {ave} · Bellevue {bellevue}; {changed} replace hours already on the site. Everything else is still reviewed one by one.",
+    bulkDone: "Approved hours for {n} restaurant(s). Nothing is live until you publish.",
     checkRunning: "Dudu is checking…", checkN: "🔍 Let Dudu check {n}", checkNone: "Tick restaurants to check",
     neverChecked: "never checked", checkedAgo: "checked {ago}",
     today: "today", yesterday: "yesterday", daysAgo: "{n} days ago",
@@ -288,6 +294,10 @@ const I18N = {
     selNone: "清空",
     statPending: "待审核", statBlocked: "已拦截", statApproved: "今天已批准",
     tabReview: "待审核", tabBlocked: "已拦截", tabHistory: "已处理",
+    quickAll: "⚡ 快速检查全部", quickN: "⚡ 快速检查 {n} 家", quickHint: "只用 Google 数据核对营业状态、营业时间、本周节假日和地图位置，不用 agent，几秒就好。",
+    quickAgo: "⚡ {ago}", st_checking: "检查中",
+    bulkHours: "✓ 一键批准全部 Google 营业时间（{n} 条）", bulkHint: "Ave {ave} 条 · Bellevue {bellevue} 条，其中 {changed} 条会替换网站上已有的时间。其他类型仍逐条审核。",
+    bulkDone: "已批准 {n} 家的营业时间。发布之后才会上线。",
     checkRunning: "Dudu 正在检查…", checkN: "🔍 让 Dudu 检查 {n} 家", checkNone: "先勾选要检查的餐厅",
     neverChecked: "未检查", checkedAgo: "查过 {ago}",
     today: "今天", yesterday: "昨天", daysAgo: "{n} 天前",
@@ -452,15 +462,22 @@ function renderStats() {
 function renderList() {
   const rows = restaurantsInRegion().map((r) => {
     const checked = r.check && r.check.checkedAt;
+    const quick = r.check && r.check.quick && r.check.quick.checkedAt;
+    const when = quick && (!checked || quick > checked) ? t("quickAgo", { ago: ago(quick) })
+      : checked ? t("checkedAgo", { ago: ago(checked) }) : t("neverChecked");
     const pend = pendingFor(r.id);
     return `<div class="row ${S.focus === r.id ? "focus" : ""}" data-id="${esc(r.id)}">
       <input type="checkbox" ${S.selected.has(r.id) ? "checked" : ""} data-sel="${esc(r.id)}">
       <div class="names"><div class="zh">${esc(r.name)}</div><div class="en">${esc(r.nameEn || r.address || "")}</div></div>
       ${pend ? `<span class="pill pending">${pend}</span>` : ""}
-      <div class="when ${checked ? "" : "never"}">${checked ? esc(t("checkedAgo", { ago: ago(checked) })) : esc(t("neverChecked"))}</div>
+      <div class="when ${checked || quick ? "" : "never"}">${esc(when)}</div>
     </div>`;
   });
   $("#list").innerHTML = rows.join("") || `<div class="blank">${esc(t("noMatch"))}</div>`;
+  const quickBtn = $("#quickBtn");
+  quickBtn.disabled = !!(S.run && S.run.active);
+  quickBtn.textContent = S.selected.size ? t("quickN", { n: S.selected.size }) : t("quickAll");
+  quickBtn.title = t("quickHint");
   const btn = $("#checkBtn");
   btn.disabled = !S.selected.size || (S.run && S.run.active);
   btn.textContent = S.run && S.run.active ? t("checkRunning")
@@ -528,6 +545,18 @@ function proposalCard(p) {
   </div>`;
 }
 
+// Weekly hours straight from Google, in both regions. The server applies the same rule.
+function bulkHours() {
+  return S.data.proposals.filter((p) => p.status === "pending" && p.field === "hours" && p.origin === "places");
+}
+function bulkBar() {
+  const ps = bulkHours();
+  if (S.tab !== "review" || S.focus || ps.length < 2) return "";
+  const n = (region) => ps.filter((p) => p.region === region).length;
+  return `<div class="bulk"><button class="approve" id="bulkBtn" ${S.run && S.run.active ? "disabled" : ""}>${esc(t("bulkHours", { n: ps.length }))}</button>
+    <span class="hint">${esc(t("bulkHint", { ave: n("ave"), bellevue: n("bellevue"), changed: ps.filter((p) => p.current).length }))}</span></div>`;
+}
+
 function renderContent() {
   if (S.tab === "measure") { renderMeasure(); return; }
   const want = { review: ["pending"], blocked: ["blocked"], history: ["approved", "rejected"] }[S.tab];
@@ -539,7 +568,7 @@ function renderContent() {
   ps.forEach((p) => { if (!byR.has(p.restaurantId)) byR.set(p.restaurantId, []); byR.get(p.restaurantId).push(p); });
   const index = Object.fromEntries(S.data.restaurants.map((r) => [r.id, r]));
   const focusNote = S.focus
-    ? `<p class="summary">${esc(t("onlyShowing", { name: index[S.focus].name }))}<a href="#" id="clearFocus">${t("showAll")}</a></p>` : "";
+    ? `<p class="summary">${esc(t("onlyShowing", { name: index[S.focus].name }))}<a href="#" id="clearFocus">${t("showAll")}</a></p>` : bulkBar();
   if (!byR.size) {
     const msg = { review: ["🍜", t("emptyReview")], blocked: ["🛡️", t("emptyBlocked")], history: ["📜", t("emptyHistory")] }[S.tab];
     $("#content").innerHTML = focusNote + `<div class="blank"><big>${msg[0]}</big>${esc(msg[1])}</div>`;
@@ -692,7 +721,7 @@ async function pollRun() {
     if (r.active || wasActive) {
       if (wasActive && !r.active) { toast(t("finished")); await load(); }
       else if (r.feed.some((f) => f.stage === "done")) { await load(); }
-      else { renderRun(); renderList(); }
+      else { renderRun(); renderList(); const b = $("#bulkBtn"); if (b) b.disabled = r.active; }
     }
   } catch (e) { /* server restarting */ }
   setTimeout(pollRun, S.run && S.run.active ? 1200 : 4000);
@@ -729,17 +758,19 @@ $("#selStale").addEventListener("click", () => {
   S.selected = new Set(rs.slice(0, 10).map((r) => r.id)); renderList();
 });
 $("#selNone").addEventListener("click", () => { S.selected.clear(); renderList(); });
-$("#checkBtn").addEventListener("click", async () => {
+async function startCheck(ids, options) {
   try {
-    const ids = [...S.selected];
-    await api("/api/research", { method: "POST", body: JSON.stringify({ ids, concurrency: 3 }) });
+    await api("/api/research", { method: "POST", body: JSON.stringify({ ids, ...options }) });
     const names = Object.fromEntries(S.data.restaurants.map((r) => [r.id, r.name]));
     S.feed = []; S.selected.clear(); S.runHidden = false;
     S.run = { active: true, id: "starting", started: Date.now() / 1000,
               items: Object.fromEntries(ids.map((i) => [i, { name: names[i], state: "queued" }])) };
     toast(t("started", { n: ids.length })); render();
   } catch (e) { toast(e.message); }
-});
+}
+$("#checkBtn").addEventListener("click", () => startCheck([...S.selected], { concurrency: 3 }));
+$("#quickBtn").addEventListener("click", () =>
+  startCheck(S.selected.size ? [...S.selected] : S.data.restaurants.map((r) => r.id), { quick: true }));
 $("#stats").addEventListener("click", (e) => {
   if (e.target.id === "timerChip") { $("#tabs button[data-tab='measure']").click(); }
 });
@@ -769,6 +800,14 @@ $("#content").addEventListener("click", async (e) => {
   if (e.target.dataset && e.target.dataset.mdel) {
     await api(`/api/measurements/${e.target.dataset.mdel}`, { method: "DELETE" });
     toast(t("deleted")); await loadMeasure(); renderMeasure(); return;
+  }
+  if (e.target.id === "bulkBtn") {
+    e.target.disabled = true;
+    try {
+      const r = await api("/api/approve-hours", { method: "POST", body: JSON.stringify({ ids: bulkHours().map((p) => p.id) }) });
+      toast(t("bulkDone", { n: r.approved }));
+    } catch (err) { toast(err.message); }
+    await load(); return;
   }
   if (e.target.id === "clearFocus") { e.preventDefault(); S.focus = null; renderList(); renderContent(); return; }
   const b = e.target.closest("button[data-act]"); if (!b) return;
