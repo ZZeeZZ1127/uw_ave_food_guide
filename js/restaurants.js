@@ -394,7 +394,7 @@ var restaurants = [
       { name: "Kohaku Kabayaki Unagi Set", note: "Seattle 限定" },
     ],
     notes: [
-      { type: "info", text: "🔥 老吃家朋友说是西雅图最好吃的日料！新加坡来的日式天妇罗丼专门店（美国首店在 Bellevue）。Bellevue 店常常要排好几个小时，2026 年 5 月新开了 Seattle CID 店。不在 Ave 上，还没去过，期待打卡" },
+      { type: "info", text: "🔥 老吃家朋友说是西雅图最好吃的日料！新加坡来的日式天妇罗丼专门店（美国首店在 Bellevue）。Bellevue 店常常要排好几个小时，2026 年 5 月新开了 Seattle CID 店。不在 Ave 上" },
     ],
   },
   {
