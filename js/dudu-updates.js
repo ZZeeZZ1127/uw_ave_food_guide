@@ -214,6 +214,19 @@ var duduUpdates = {
     ],
     "verifiedAt": "2027-01-01"
   },
+  "basil-viet-kitchen": {
+    "checkedOn": {
+      "status": "2027-01-01"
+    },
+    "sources": [
+      {
+        "label": "Google Maps",
+        "url": "https://maps.google.com/?cid=13582590306613482490&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      }
+    ],
+    "status": "temporarily_closed",
+    "verifiedAt": "2027-01-01"
+  },
   "bob": {
     "checkedOn": {
       "holidayHours": "2027-01-01",
@@ -4071,6 +4084,63 @@ var duduUpdates = {
     "verifiedAt": "2027-01-01",
     "visited": true
   },
+  "santouka-uv": {
+    "checkedOn": {
+      "hours": "2027-01-01"
+    },
+    "hours": "周一至周四、周日 11:00–21:00；周五、周六 11:00–22:00",
+    "hoursWeekly": {
+      "fri": [
+        [
+          "11:00",
+          "22:00"
+        ]
+      ],
+      "mon": [
+        [
+          "11:00",
+          "21:00"
+        ]
+      ],
+      "sat": [
+        [
+          "11:00",
+          "22:00"
+        ]
+      ],
+      "sun": [
+        [
+          "11:00",
+          "21:00"
+        ]
+      ],
+      "thu": [
+        [
+          "11:00",
+          "21:00"
+        ]
+      ],
+      "tue": [
+        [
+          "11:00",
+          "21:00"
+        ]
+      ],
+      "wed": [
+        [
+          "11:00",
+          "21:00"
+        ]
+      ]
+    },
+    "sources": [
+      {
+        "label": "Google Maps",
+        "url": "https://maps.google.com/?cid=14930363169313278842&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      }
+    ],
+    "verifiedAt": "2027-01-01"
+  },
   "shake-shack-uv": {
     "checkedOn": {
       "hours": "2027-01-01",
@@ -4258,6 +4328,63 @@ var duduUpdates = {
       {
         "label": "Google Maps",
         "url": "https://maps.google.com/?cid=15041943149672274006&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      }
+    ],
+    "verifiedAt": "2027-01-01"
+  },
+  "sultan-gyros": {
+    "checkedOn": {
+      "hours": "2027-01-01"
+    },
+    "hours": "周一至周四、周日 11:00–1:30；周五、周六 11:00–2:00",
+    "hoursWeekly": {
+      "fri": [
+        [
+          "11:00",
+          "02:00"
+        ]
+      ],
+      "mon": [
+        [
+          "11:00",
+          "01:30"
+        ]
+      ],
+      "sat": [
+        [
+          "11:00",
+          "02:00"
+        ]
+      ],
+      "sun": [
+        [
+          "11:00",
+          "01:30"
+        ]
+      ],
+      "thu": [
+        [
+          "11:00",
+          "01:30"
+        ]
+      ],
+      "tue": [
+        [
+          "11:00",
+          "01:30"
+        ]
+      ],
+      "wed": [
+        [
+          "11:00",
+          "01:30"
+        ]
+      ]
+    },
+    "sources": [
+      {
+        "label": "Google Maps",
+        "url": "https://maps.google.com/?cid=78687972037870545&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
       }
     ],
     "verifiedAt": "2027-01-01"
