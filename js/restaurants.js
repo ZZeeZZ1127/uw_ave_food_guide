@@ -1056,6 +1056,68 @@ var restaurants = [
       { type: "info", text: "🪑 店面小，只有几张桌子，在 kiosk 自助点餐" },
     ],
   },
+  {
+    id: "sultan-gyros",
+    category: "fastfood",
+    name: "Sultan Gyros Grill",
+    nameEn: "地中海烤肉卷",
+    lat: 47.6590237,
+    lng: -122.3129035,
+    address: "4222 University Way NE",
+    dataAddr: "Sultan Gyros Grill, 4222 University Way NE, Seattle, WA 98105",
+    tags: ["地中海菜 / Gyro"],
+    price: "$ · $11-17",
+    scenes: ["budget", "solo"],
+    visited: true,
+    dishes: [
+      { name: "牛羊肉 Gyro 卷饼", note: "网上推荐" },
+      { name: "Arabic Chicken Shawarma", note: "网上推荐" },
+      { name: "Greek Fries（feta + 酸奶酱）", note: "网上推荐" },
+    ],
+  },
+  {
+    id: "basil-viet-kitchen",
+    category: "southeast",
+    name: "Basil Viet Kitchen",
+    nameEn: "越南菜",
+    lat: 47.6554546,
+    lng: -122.3131258,
+    address: "4002 University Way NE（Ave 南端）",
+    dataAddr: "Basil Viet Kitchen, 4002 University Way NE, Seattle, WA 98105",
+    tags: ["越南 Pho"],
+    price: "$ · $11-15",
+    scenes: ["warm", "solo"],
+    visited: true,
+    noPick: true, // Google lists it as temporarily closed (2027-01-01); remove once it is open again
+    badges: ["⚠️ 可能暂停营业"],
+    dishes: [
+      { name: "Pho（越南粉）" },
+    ],
+    notes: [
+      { type: "caution", text: "⚠️ 2027 年 1 月 Google 地图显示暂停营业，去之前先打电话确认：(206) 566-5136" },
+    ],
+  },
+  {
+    id: "santouka-uv",
+    category: "japanese",
+    name: "山头火拉面",
+    nameEn: "Santouka U-Village",
+    lat: 47.662365,
+    lng: -122.2988698,
+    address: "2626 NE University Village St（U Village）",
+    dataAddr: "Hokkaido Ramen Santouka University Village, 2626 NE University Village St, Seattle, WA 98105",
+    tags: ["北海道拉面"],
+    price: "$$ · $18-25",
+    scenes: ["warm", "solo"],
+    visited: true,
+    dishes: [
+      { name: "盐味豚骨拉面（Shio）", note: "招牌" },
+      { name: "味噌拉面（Miso）", note: "网上推荐" },
+    ],
+    notes: [
+      { type: "info", text: "💡 北海道旭川的老牌拉面，Bellevue 也有一家" },
+    ],
+  },
 
   // ===================== Bellevue =====================
   // ---- 中餐 ----

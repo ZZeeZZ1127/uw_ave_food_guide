@@ -132,7 +132,7 @@ var ART_RULES = [
   [/鲷鱼烧/, "taiyaki"], [/酒吧 \/ 甜品/, "cocktail"], [/蛋糕|咖啡/, "cake"], [/酸菜鱼|秘鲁/, "fish"], [/烤肉饭/, "bento"],
   [/烤肉/, "grill"], [/烤串|烧烤串/, "skewers"], [/汉堡/, "burger"], [/炸鸡|京菜/, "chicken"], [/天妇罗/, "tempura"],
   [/乌冬|拉面|Pho|米粉|面食|牛肉面|西北菜/, "noodles"], [/寿司|日料/, "sushi"], [/豆腐|韩/, "stonepot"], [/泰/, "curry"],
-  [/小笼包|早茶|江浙/, "dumpling"], [/川菜|湘菜/, "chili"], [/墨西哥|小吃/, "wrap"], [/西餐|美式/, "steak"],
+  [/小笼包|早茶|江浙/, "dumpling"], [/川菜|湘菜/, "chili"], [/墨西哥|小吃|Gyro/, "wrap"], [/西餐|美式/, "steak"],
 ];
 // Places better known for something else than their tag says
 var ART_BY_ID = { rondo: "curry", "tamari-bar": "curry" };
