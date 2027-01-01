@@ -280,7 +280,8 @@ var duduUpdates = {
   },
   "bv-barons": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一至周四、周日 11:30–21:00；周五、周六 11:30–22:00",
     "hoursWeekly": {
@@ -327,6 +328,12 @@ var duduUpdates = {
         ]
       ]
     },
+    "location": {
+      "address": "500 Bellevue Way NE Apt 210",
+      "dataAddr": "Baron's Sino Kitchen & Bar, 500 Bellevue Way NE Apt 210, Bellevue, WA 98004",
+      "lat": 47.614979,
+      "lng": -122.201033
+    },
     "sources": [
       {
         "label": "Google Maps",
@@ -337,8 +344,15 @@ var duduUpdates = {
   },
   "bv-boiling-point": {
     "checkedOn": {
+      "holidayHours": "2027-01-01",
       "hours": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 11:00–21:00"
+      }
+    ],
     "hours": "每天 11:00–22:00",
     "hoursWeekly": {
       "fri": [
@@ -394,7 +408,8 @@ var duduUpdates = {
   },
   "bv-chicha": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一至周六 10:00–21:00；周日 11:00–19:00",
     "hoursWeekly": {
@@ -440,6 +455,12 @@ var duduUpdates = {
           "21:00"
         ]
       ]
+    },
+    "location": {
+      "address": "188 Bellevue Square",
+      "dataAddr": "CHICHA San Chen, 188 Bellevue Square, Bellevue, WA 98004",
+      "lat": 47.615544,
+      "lng": -122.20306
     },
     "sources": [
       {
@@ -520,8 +541,16 @@ var duduUpdates = {
   },
   "bv-din-tai-fung": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "holidayHours": "2027-01-01",
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 10:00–22:30"
+      }
+    ],
     "hours": "周一至周四 11:00–21:00；周五 11:00–22:00；周六 10:00–22:30；周日 10:00–21:00",
     "hoursWeekly": {
       "fri": [
@@ -567,6 +596,12 @@ var duduUpdates = {
         ]
       ]
     },
+    "location": {
+      "address": "10455 NE 8th St",
+      "dataAddr": "Din Tai Fung, 10455 NE 8th St, Bellevue, WA 98004",
+      "lat": 47.617188,
+      "lng": -122.200778
+    },
     "sources": [
       {
         "label": "Google Maps",
@@ -577,7 +612,8 @@ var duduUpdates = {
   },
   "bv-dolar-shop": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一至周四 11:30–22:00；周五至周日 11:00–23:00",
     "hoursWeekly": {
@@ -623,6 +659,12 @@ var duduUpdates = {
           "22:00"
         ]
       ]
+    },
+    "location": {
+      "address": "700 110th Ave NE Ste 190",
+      "dataAddr": "The Dolar Shop, 700 110th Ave NE Ste 190, Bellevue, WA 98004",
+      "lat": 47.616201,
+      "lng": -122.193247
     },
     "sources": [
       {
@@ -833,8 +875,15 @@ var duduUpdates = {
   },
   "bv-haidilao": {
     "checkedOn": {
+      "holidayHours": "2027-01-01",
       "hours": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 11:00–1:00"
+      }
+    ],
     "hours": "周一至周四、周日 11:00–24:00；周五、周六 11:00–0:30",
     "hoursWeekly": {
       "fri": [
@@ -1004,8 +1053,16 @@ var duduUpdates = {
   },
   "bv-kizuki": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "holidayHours": "2027-01-01",
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 11:00–19:00"
+      }
+    ],
     "hours": "周一至周六 10:00–21:00；周日 11:00–19:00",
     "hoursWeekly": {
       "fri": [
@@ -1051,6 +1108,12 @@ var duduUpdates = {
         ]
       ]
     },
+    "location": {
+      "address": "575 Bellevue Way NE Spc 252",
+      "dataAddr": "Kizuki Ramen & Izakaya, 575 Bellevue Way NE Spc 252, Bellevue, WA 98004",
+      "lat": 47.614628,
+      "lng": -122.203474
+    },
     "sources": [
       {
         "label": "Google Maps",
@@ -1061,8 +1124,35 @@ var duduUpdates = {
   },
   "bv-la-mar": {
     "checkedOn": {
+      "holidayHours": "2027-01-01",
       "hours": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 11:30–14:30，17:00–20:30"
+      },
+      {
+        "date": "2027-01-03",
+        "text": "休息"
+      },
+      {
+        "date": "2027-01-04",
+        "text": "休息"
+      },
+      {
+        "date": "2027-01-05",
+        "text": "休息"
+      },
+      {
+        "date": "2027-01-06",
+        "text": "休息"
+      },
+      {
+        "date": "2027-01-07",
+        "text": "休息"
+      }
+    ],
     "hours": "周一至周四、周日 11:30–14:30，17:00–21:30；周五、周六 11:30–14:30，17:00–22:00",
     "hoursWeekly": {
       "fri": [
@@ -1203,8 +1293,16 @@ var duduUpdates = {
   },
   "bv-letao": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "holidayHours": "2027-01-01",
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 11:00–17:00"
+      }
+    ],
     "hours": "周一至周四 10:00–20:00；周五至周日 10:00–21:00",
     "hoursWeekly": {
       "fri": [
@@ -1250,6 +1348,12 @@ var duduUpdates = {
         ]
       ]
     },
+    "location": {
+      "address": "700 110th Ave NE Apt 195",
+      "dataAddr": "LeTao, 700 110th Ave NE Apt 195, Bellevue, WA 98004",
+      "lat": 47.616087,
+      "lng": -122.193269
+    },
     "sources": [
       {
         "label": "Google Maps",
@@ -1260,8 +1364,15 @@ var duduUpdates = {
   },
   "bv-mama-xita": {
     "checkedOn": {
+      "holidayHours": "2027-01-01",
       "hours": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 11:30–23:00"
+      }
+    ],
     "hours": "周一至周四 11:30–15:00，17:00–22:00；周五 11:30–15:00，17:00–23:00；周六 11:30–23:00；周日 11:30–22:00",
     "hoursWeekly": {
       "fri": [
@@ -1484,7 +1595,8 @@ var duduUpdates = {
   },
   "bv-nan-hotpot": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一至周四 11:30–15:00，17:00–21:00；周五至周日 11:30–21:30",
     "hoursWeekly": {
@@ -1546,6 +1658,12 @@ var duduUpdates = {
           "21:00"
         ]
       ]
+    },
+    "location": {
+      "address": "15600 NE 8th St Ste O18",
+      "dataAddr": "Nan Hotpot, 15600 NE 8th St Ste O18, Bellevue, WA 98008",
+      "lat": 47.620806,
+      "lng": -122.129776
     },
     "sources": [
       {
@@ -1942,7 +2060,8 @@ var duduUpdates = {
   },
   "bv-sushi-omiya": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一至周四、周日 11:00–20:30；周五、周六 11:00–21:00",
     "hoursWeekly": {
@@ -1989,6 +2108,12 @@ var duduUpdates = {
         ]
       ]
     },
+    "location": {
+      "address": "3928 Factoria Square Mall SE #B4",
+      "dataAddr": "Sushi Omiya, 3928 Factoria Square Mall SE #B4, Bellevue, WA 98006",
+      "lat": 47.574932,
+      "lng": -122.171007
+    },
     "sources": [
       {
         "label": "Google Maps",
@@ -1999,7 +2124,8 @@ var duduUpdates = {
   },
   "bv-taste-of-xian": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一至周四、周日 11:00–20:00；周五、周六 11:00–21:00",
     "hoursWeekly": {
@@ -2045,6 +2171,12 @@ var duduUpdates = {
           "20:00"
         ]
       ]
+    },
+    "location": {
+      "address": "14515 NE 20th St",
+      "dataAddr": "Taste of Xi'an, 14515 NE 20th St, Bellevue, WA 98007",
+      "lat": 47.627131,
+      "lng": -122.146361
     },
     "sources": [
       {
@@ -2398,8 +2530,15 @@ var duduUpdates = {
   },
   "bv-top-gun": {
     "checkedOn": {
+      "holidayHours": "2027-01-01",
       "hours": "2027-01-01"
     },
+    "holidayHours": [
+      {
+        "date": "2027-01-01",
+        "text": "特别时间 10:00–21:00"
+      }
+    ],
     "hours": "周一至周五 11:00–21:00；周六、周日 10:00–21:00",
     "hoursWeekly": {
       "fri": [
@@ -2512,7 +2651,8 @@ var duduUpdates = {
   },
   "bv-woobling": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一、周二、周日 11:30–23:00；周三、周四 11:30–24:00；周五、周六 11:30–1:00",
     "hoursWeekly": {
@@ -2559,6 +2699,12 @@ var duduUpdates = {
         ]
       ]
     },
+    "location": {
+      "address": "989 112th Ave NE Apt 205",
+      "dataAddr": "Woobling Korean BBQ, 989 112th Ave NE Apt 205, Bellevue, WA 98004",
+      "lat": 47.619242,
+      "lng": -122.191255
+    },
     "sources": [
       {
         "label": "Google Maps",
@@ -2569,7 +2715,8 @@ var duduUpdates = {
   },
   "bv-xiang-house": {
     "checkedOn": {
-      "hours": "2027-01-01"
+      "hours": "2027-01-01",
+      "location": "2027-01-01"
     },
     "hours": "周一至周五 11:30–21:00；周六、周日 11:00–21:00",
     "hoursWeekly": {
@@ -2615,6 +2762,12 @@ var duduUpdates = {
           "21:00"
         ]
       ]
+    },
+    "location": {
+      "address": "15015 Main St suite107",
+      "dataAddr": "Xiang House, 15015 Main St suite107, Bellevue, WA 98007",
+      "lat": 47.608353,
+      "lng": -122.141818
     },
     "sources": [
       {
